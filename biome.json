@@ -6,7 +6,15 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/dist", "!tests/fixtures", "!package-lock.json", "!**/*.md", "!**/*.yml"]
+    "includes": [
+      "**",
+      "!!**/dist",
+      "!tests/fixtures",
+      "!package-lock.json",
+      "!**/*.md",
+      "!**/*.yml",
+      "!.ui-check"
+    ]
   },
   "formatter": {
     "enabled": true,

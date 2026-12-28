@@ -8,3 +8,4 @@ Thumbs.db
 __pycache__/
 *.zip
 .claude/settings.local.json
+.ui-check/

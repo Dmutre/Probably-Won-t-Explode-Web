@@ -8,6 +8,12 @@ import { BANK, type BankLayout, type EngineLayout } from '../layout'
 import { engineMotion } from '../motion'
 import { Metal, Tube } from './primitives'
 
+// Flywheel housing behind the block: a short cone, wide at the block and narrower at the back.
+const HOUSING_OFFSET_M = 0.07
+const HOUSING_LENGTH_M = 0.14
+const HOUSING_FRONT_RADIUS_SHARE = 0.62
+const HOUSING_BACK_RADIUS_SHARE = 0.5
+
 type BlockProps = {
   readonly layout: EngineLayout
   readonly isDiesel: boolean
@@ -49,8 +55,15 @@ export function EngineBlock({ layout, isDiesel, isXray }: BlockProps) {
       <OilFilterAndDipstick layout={layout} />
       <StarterMotor layout={layout} />
       <FrontDrive layout={layout} />
-      <mesh position={[0, crankY, backZ - 0.07]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[crankcase.widthM * 0.62, crankcase.widthM * 0.5, 0.14, 12]} />
+      <mesh position={[0, crankY, backZ - HOUSING_OFFSET_M]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry
+          args={[
+            crankcase.widthM * HOUSING_FRONT_RADIUS_SHARE,
+            crankcase.widthM * HOUSING_BACK_RADIUS_SHARE,
+            HOUSING_LENGTH_M,
+            12,
+          ]}
+        />
         <Metal color={palette.aluminium} metalness={0.5} />
       </mesh>
       <BellhousingBolts layout={layout} />
@@ -181,12 +194,15 @@ function TimingCover({ layout }: { readonly layout: EngineLayout }) {
   )
 }
 
-/** A ring of bolts holding the gearbox bellhousing to the block. */
+/**
+ * A ring of bolts on the back face of the flywheel housing. The housing narrows towards the back
+ * (radius 0.5 × block width there), so the ring sits just inside that edge.
+ */
 function BellhousingBolts({ layout }: { readonly layout: EngineLayout }) {
-  const radius = layout.crankcase.widthM * 0.56
+  const radius = layout.crankcase.widthM * HOUSING_BACK_RADIUS_SHARE * 0.85
   const angles = Array.from({ length: 10 }, (_, i) => (i * Math.PI * 2) / 10)
   return (
-    <group position={[0, layout.crankY, layout.backZ - 0.145]}>
+    <group position={[0, layout.crankY, layout.backZ - HOUSING_OFFSET_M - HOUSING_LENGTH_M / 2 - 0.005]}>
       {angles.map((a) => (
         <mesh
           key={a}
