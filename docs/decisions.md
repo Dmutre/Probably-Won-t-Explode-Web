@@ -2,6 +2,12 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (stage 1: engine simulation)
+
+- **Ids for the remaining engine slots.** Plugs: `sparkWorn`, `sparkNew`, `glowWorn`, `glowNew`. Fuel system: `carburettor`, `injector`, `injectionPump`. Exhaust: `muffler`, `straightPipe`. A part's `fuels` list says which blocks take it (absent = any).
+- **Model constants live in `src/data/model.json`**, physical constants (7.96 N·m per bar·L, 9549) in `src/sim/constants.ts` with their derivation.
+- **Placeholder prices** in `parts.json`; tuned in stage 3.
+
 ## 2026-12-28 (wheels, brakes, physics)
 
 - **Pillar 5: physics follows formulas.** Every behaviour is a physical formula in real units; parts change physical parameters, never bonuses. So the player can always be told why something happened, and the sim stays portable to another engine.

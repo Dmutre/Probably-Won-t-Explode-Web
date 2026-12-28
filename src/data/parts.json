@@ -1,0 +1,167 @@
+{
+  "pistons": {
+    "old": {
+      "nameKey": "part.pistons.old.name",
+      "descKey": "part.pistons.old.desc",
+      "price": 20,
+      "pressureLimitBar": 11,
+      "rpmMultiplier": 0.85
+    },
+    "std": {
+      "nameKey": "part.pistons.std.name",
+      "descKey": "part.pistons.std.desc",
+      "price": 60,
+      "pressureLimitBar": 15,
+      "rpmMultiplier": 1.0
+    },
+    "forged": {
+      "nameKey": "part.pistons.forged.name",
+      "descKey": "part.pistons.forged.desc",
+      "price": 180,
+      "pressureLimitBar": 22,
+      "rpmMultiplier": 1.15
+    }
+  },
+  "cam": {
+    "low": {
+      "nameKey": "part.cam.low.name",
+      "descKey": "part.cam.low.desc",
+      "price": 40,
+      "bmepMultiplier": 1.05,
+      "peakRpmMultiplier": 0.75
+    },
+    "uni": {
+      "nameKey": "part.cam.uni.name",
+      "descKey": "part.cam.uni.desc",
+      "price": 40,
+      "bmepMultiplier": 1.0,
+      "peakRpmMultiplier": 1.0
+    },
+    "sport": {
+      "nameKey": "part.cam.sport.name",
+      "descKey": "part.cam.sport.desc",
+      "price": 120,
+      "bmepMultiplier": 0.97,
+      "peakRpmMultiplier": 1.35
+    }
+  },
+  "boost": {
+    "none": {
+      "nameKey": "part.boost.none.name",
+      "descKey": "part.boost.none.desc",
+      "price": 0,
+      "boostLevel": 0.0,
+      "peakRpmMultiplier": 1.0
+    },
+    "small": {
+      "nameKey": "part.boost.small.name",
+      "descKey": "part.boost.small.desc",
+      "price": 150,
+      "boostLevel": 0.5,
+      "peakRpmMultiplier": 1.0
+    },
+    "big": {
+      "nameKey": "part.boost.big.name",
+      "descKey": "part.boost.big.desc",
+      "price": 320,
+      "boostLevel": 1.0,
+      "peakRpmMultiplier": 1.15
+    }
+  },
+  "cooling": {
+    "S": {
+      "nameKey": "part.cooling.S.name",
+      "descKey": "part.cooling.S.desc",
+      "price": 25,
+      "capacityKw": 45
+    },
+    "M": {
+      "nameKey": "part.cooling.M.name",
+      "descKey": "part.cooling.M.desc",
+      "price": 60,
+      "capacityKw": 100
+    },
+    "L": {
+      "nameKey": "part.cooling.L.name",
+      "descKey": "part.cooling.L.desc",
+      "price": 130,
+      "capacityKw": 200
+    }
+  },
+  "plugs": {
+    "sparkWorn": {
+      "nameKey": "part.plugs.sparkWorn.name",
+      "descKey": "part.plugs.sparkWorn.desc",
+      "price": 2,
+      "fuels": ["petrol"],
+      "bmepMultiplier": 1.0,
+      "isWorn": true
+    },
+    "sparkNew": {
+      "nameKey": "part.plugs.sparkNew.name",
+      "descKey": "part.plugs.sparkNew.desc",
+      "price": 10,
+      "fuels": ["petrol"],
+      "bmepMultiplier": 1.0,
+      "isWorn": false
+    },
+    "glowWorn": {
+      "nameKey": "part.plugs.glowWorn.name",
+      "descKey": "part.plugs.glowWorn.desc",
+      "price": 3,
+      "fuels": ["diesel"],
+      "bmepMultiplier": 1.0,
+      "isWorn": true
+    },
+    "glowNew": {
+      "nameKey": "part.plugs.glowNew.name",
+      "descKey": "part.plugs.glowNew.desc",
+      "price": 15,
+      "fuels": ["diesel"],
+      "bmepMultiplier": 1.0,
+      "isWorn": false
+    }
+  },
+  "fuelSystem": {
+    "carburettor": {
+      "nameKey": "part.fuelSystem.carburettor.name",
+      "descKey": "part.fuelSystem.carburettor.desc",
+      "price": 30,
+      "fuels": ["petrol"],
+      "bmepMultiplier": 1.0,
+      "consumptionMultiplier": 1.0
+    },
+    "injector": {
+      "nameKey": "part.fuelSystem.injector.name",
+      "descKey": "part.fuelSystem.injector.desc",
+      "price": 110,
+      "fuels": ["petrol"],
+      "bmepMultiplier": 1.0,
+      "consumptionMultiplier": 1.0
+    },
+    "injectionPump": {
+      "nameKey": "part.fuelSystem.injectionPump.name",
+      "descKey": "part.fuelSystem.injectionPump.desc",
+      "price": 90,
+      "fuels": ["diesel"],
+      "bmepMultiplier": 1.0,
+      "consumptionMultiplier": 1.0
+    }
+  },
+  "exhaust": {
+    "muffler": {
+      "nameKey": "part.exhaust.muffler.name",
+      "descKey": "part.exhaust.muffler.desc",
+      "price": 25,
+      "bmepMultiplier": 1.0,
+      "loudnessDb": 0
+    },
+    "straightPipe": {
+      "nameKey": "part.exhaust.straightPipe.name",
+      "descKey": "part.exhaust.straightPipe.desc",
+      "price": 35,
+      "bmepMultiplier": 1.0,
+      "loudnessDb": 0
+    }
+  }
+}

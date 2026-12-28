@@ -1,0 +1,42 @@
+{
+  "single": {
+    "fuel": "petrol",
+    "cylinders": 1,
+    "layout": "inline",
+    "displacementL": 0.5,
+    "massKg": 45,
+    "maxRpm": 5000,
+    "baseBmepBar": 8.5,
+    "peakTorqueRpm": 3000
+  },
+  "inline4": {
+    "fuel": "petrol",
+    "cylinders": 4,
+    "layout": "inline",
+    "displacementL": 1.6,
+    "massKg": 115,
+    "maxRpm": 6500,
+    "baseBmepBar": 9.5,
+    "peakTorqueRpm": 3800
+  },
+  "diesel4": {
+    "fuel": "diesel",
+    "cylinders": 4,
+    "layout": "inline",
+    "displacementL": 2.2,
+    "massKg": 190,
+    "maxRpm": 4500,
+    "baseBmepBar": 8.0,
+    "peakTorqueRpm": 2000
+  },
+  "v8": {
+    "fuel": "petrol",
+    "cylinders": 8,
+    "layout": "v",
+    "displacementL": 5.0,
+    "massKg": 250,
+    "maxRpm": 6000,
+    "baseBmepBar": 9.5,
+    "peakTorqueRpm": 3600
+  }
+}

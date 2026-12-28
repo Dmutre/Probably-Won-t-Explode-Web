@@ -1,0 +1,125 @@
+// Shared types of the engine simulation. Ids match docs/decisions.md and docs/reference/balance.py.
+
+export type Fuel = 'petrol' | 'diesel'
+
+export type BlockId = 'single' | 'inline4' | 'diesel4' | 'v8'
+export type PistonsId = 'old' | 'std' | 'forged'
+export type CamId = 'low' | 'uni' | 'sport'
+export type BoostId = 'none' | 'small' | 'big'
+export type CoolingId = 'S' | 'M' | 'L'
+export type PlugsId = 'sparkWorn' | 'sparkNew' | 'glowWorn' | 'glowNew'
+export type FuelSystemId = 'carburettor' | 'injector' | 'injectionPump'
+export type ExhaustId = 'muffler' | 'straightPipe'
+
+export type EngineSlot = 'pistons' | 'cam' | 'boost' | 'cooling' | 'plugs' | 'fuelSystem' | 'exhaust'
+
+/** A build is just the list of installed parts. Stats are always recomputed from it. */
+export type EngineBuild = {
+  readonly block: BlockId
+  readonly pistons: PistonsId
+  readonly cam: CamId
+  readonly boost: BoostId
+  readonly cooling: CoolingId
+  readonly plugs: PlugsId
+  readonly fuelSystem: FuelSystemId
+  readonly exhaust: ExhaustId
+}
+
+/** Air conditions. Constant in the demo; the formulas take them so climate can be added later. */
+export type Environment = {
+  readonly airTempC: number
+  readonly altitudeM: number
+}
+
+export type BlockSpec = {
+  readonly fuel: Fuel
+  readonly cylinders: number
+  readonly layout: 'inline' | 'v'
+  readonly displacementL: number
+  readonly massKg: number
+  readonly maxRpm: number
+  readonly baseBmepBar: number
+  readonly peakTorqueRpm: number
+}
+
+type PartBase = {
+  readonly nameKey: string
+  readonly descKey: string
+  readonly price: number
+  /** Only these fuels can take the part; absent means any fuel. */
+  readonly fuels?: readonly Fuel[]
+}
+
+export type PistonsSpec = PartBase & { readonly pressureLimitBar: number; readonly rpmMultiplier: number }
+export type CamSpec = PartBase & { readonly bmepMultiplier: number; readonly peakRpmMultiplier: number }
+export type BoostSpec = PartBase & { readonly boostLevel: number; readonly peakRpmMultiplier: number }
+export type CoolingSpec = PartBase & { readonly capacityKw: number }
+export type PlugsSpec = PartBase & { readonly bmepMultiplier: number; readonly isWorn: boolean }
+export type FuelSystemSpec = PartBase & {
+  readonly bmepMultiplier: number
+  readonly consumptionMultiplier: number
+}
+export type ExhaustSpec = PartBase & { readonly bmepMultiplier: number; readonly loudnessDb: number }
+
+export type PartCatalog = {
+  readonly pistons: Readonly<Record<PistonsId, PistonsSpec>>
+  readonly cam: Readonly<Record<CamId, CamSpec>>
+  readonly boost: Readonly<Record<BoostId, BoostSpec>>
+  readonly cooling: Readonly<Record<CoolingId, CoolingSpec>>
+  readonly plugs: Readonly<Record<PlugsId, PlugsSpec>>
+  readonly fuelSystem: Readonly<Record<FuelSystemId, FuelSystemSpec>>
+  readonly exhaust: Readonly<Record<ExhaustId, ExhaustSpec>>
+}
+
+/** Tuning constants of the simplified engine model (see balance.py). */
+export type EngineModel = {
+  /** How much one unit of boost level raises BMEP: bmep × (1 + gain × level). */
+  readonly boostBmepGain: number
+  /** Piston pressure limit multiplier for diesel blocks. */
+  readonly dieselPistonLimitMultiplier: number
+  /** Peak torque can't sit above this fraction of the redline. */
+  readonly peakRpmMaxShareOfRedline: number
+  /** Parabola falloff of the torque curve below and above the peak. */
+  readonly falloffBelowPeak: number
+  readonly falloffAbovePeak: number
+  /** Power is the best of torque · rpm sampled from this rpm in these steps. */
+  readonly powerSampleStartRpm: number
+  readonly powerSampleStepRpm: number
+  /** Reliability drops when load or heat is above these shares, by these points per unit. */
+  readonly loadSafeShare: number
+  readonly heatSafeShare: number
+  readonly loadPenaltyPerUnit: number
+  readonly heatPenaltyPerUnit: number
+}
+
+export type GameData = {
+  readonly blocks: Readonly<Record<BlockId, BlockSpec>>
+  readonly parts: PartCatalog
+  readonly engineModel: EngineModel
+  readonly environment: Environment
+}
+
+export type TorqueCurve = {
+  readonly peakTorqueNm: number
+  readonly peakRpm: number
+  readonly redlineRpm: number
+  readonly falloffBelowPeak: number
+  readonly falloffAbovePeak: number
+}
+
+export type EngineStats = {
+  readonly massKg: number
+  readonly fuel: Fuel
+  readonly bmepBar: number
+  readonly peakTorqueNm: number
+  readonly peakPowerKw: number
+  readonly peakRpm: number
+  readonly redlineRpm: number
+  /** Cylinder pressure as a share of what the pistons survive; above 1 they give out. */
+  readonly load: number
+  /** Peak power as a share of what the radiator sheds; above 1 it overheats. */
+  readonly heat: number
+  /** 0–100. */
+  readonly reliability: number
+  readonly curve: TorqueCurve
+}

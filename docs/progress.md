@@ -1,16 +1,16 @@
 # Progress
 
-**Current stage:** 1, test stand. The project skeleton is in place; no game code yet.
-**Next step:** task 1.1 in `docs/stages/stage-1.md` (data types and JSON).
+**Current stage:** 1, test stand. Engine simulation matches the reference model.
+**Next step:** task 1.4 in `docs/stages/stage-1.md` (spark plugs, fuel system, exhaust).
 
 ## Stage 1
 
 Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 - [x] 1.0 Project skeleton: Vite, TypeScript strict, React Three Fiber, Rapier, Zustand, Vitest, CI
-- [ ] 1.1 Types and data: 4 blocks and parts for the seven slots in `src/data`
-- [ ] 1.2 `src/sim`: torque, power, heat, load, reliability
-- [ ] 1.3 Tests: results match `tests/fixtures/balance.json`
+- [x] 1.1 Types and data: 4 blocks and parts for the seven slots in `src/data`
+- [x] 1.2 `src/sim`: torque, power, heat, load, reliability
+- [x] 1.3 Tests: results match `tests/fixtures/balance.json`
 - [ ] 1.4 Spark plugs, fuel system, exhaust: pick numbers, add them to `balance.py` and `src/sim`
 - [ ] 1.5 Stand simulation: throttle, rpm, temperature over time, failure with a cause
 - [ ] 1.6 3D stand: block, highlighted sockets, camera zoom, part picker

@@ -1,0 +1,19 @@
+{
+  "engineModel": {
+    "boostBmepGain": 0.85,
+    "dieselPistonLimitMultiplier": 1.25,
+    "peakRpmMaxShareOfRedline": 0.8,
+    "falloffBelowPeak": 0.45,
+    "falloffAbovePeak": 0.55,
+    "powerSampleStartRpm": 800,
+    "powerSampleStepRpm": 50,
+    "loadSafeShare": 0.7,
+    "heatSafeShare": 0.8,
+    "loadPenaltyPerUnit": 130,
+    "heatPenaltyPerUnit": 120
+  },
+  "environment": {
+    "airTempC": 20,
+    "altitudeM": 0
+  }
+}
