@@ -200,6 +200,9 @@ function XrayMetal({ color, isXray }: { readonly color: string; readonly isXray:
   )
 }
 
+// The pump and alternator pulleys are smaller than the crank pulley, so the shared belt turns them faster.
+const PUMP_SPEED_RATIO = 1.8
+
 /** Crank pulley, water pump, alternator and the belt between them; the pulleys turn with the crank. */
 function FrontDrive({ layout }: { readonly layout: EngineLayout }) {
   const spinning = useRef<Group[]>([])
@@ -210,8 +213,7 @@ function FrontDrive({ layout }: { readonly layout: EngineLayout }) {
 
   useFrame(() => {
     spinning.current.forEach((group, i) => {
-      // Smaller pulleys turn faster than the crank: belt speed is shared.
-      group.rotation.z = engineMotion.crankAngleRad * (i === 0 ? 1 : 1.8)
+      group.rotation.z = engineMotion.crankAngleRad * (i === 0 ? 1 : PUMP_SPEED_RATIO)
     })
   })
 
@@ -237,6 +239,7 @@ function FrontDrive({ layout }: { readonly layout: EngineLayout }) {
     <group>
       {pulley(crank, 0.1, 0)}
       {pulley(pump, 0.065, 1)}
+      <Fan at={pump} />
       {pulley(alternator, 0.055, 2)}
       <mesh
         position={[alternator[0] - 0.02, alternator[1], z - 0.12]}
@@ -261,6 +264,44 @@ function FrontDrive({ layout }: { readonly layout: EngineLayout }) {
         metalness={0}
         segments={40}
       />
+    </group>
+  )
+}
+
+const FAN_BLADE_ANGLES = Array.from({ length: 5 }, (_, i) => (i * Math.PI * 2) / 5)
+const FAN_OFFSET_M = 0.16
+const FAN_RADIUS_M = 0.2
+const FAN_PITCH_RAD = 0.45
+
+/**
+ * The cooling fan bolted to the water pump shaft, so it turns with the pump pulley. Each blade is pitched
+ * around its own long axis; tilting the whole fan instead would make it wobble as it spins.
+ */
+function Fan({ at }: { readonly at: readonly [number, number, number] }) {
+  const spinning = useRef<Group>(null)
+  useFrame(() => {
+    if (spinning.current) spinning.current.rotation.z = engineMotion.crankAngleRad * PUMP_SPEED_RATIO
+  })
+  return (
+    <group position={[at[0], at[1], at[2] + FAN_OFFSET_M / 2]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.02, 0.02, FAN_OFFSET_M, 8]} />
+        <Metal color={palette.castIron} metalness={0.5} />
+      </mesh>
+      <group ref={spinning} position={[0, 0, FAN_OFFSET_M / 2]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.045, 0.045, 0.04, 10]} />
+          <Metal color={palette.castIron} metalness={0.5} />
+        </mesh>
+        {FAN_BLADE_ANGLES.map((angle) => (
+          <group key={angle} rotation={[0, 0, angle]}>
+            <mesh position={[0, FAN_RADIUS_M / 2 + 0.03, 0]} rotation={[0, FAN_PITCH_RAD, 0]}>
+              <boxGeometry args={[0.07, FAN_RADIUS_M, 0.008]} />
+              <Metal color={palette.rubber} />
+            </mesh>
+          </group>
+        ))}
+      </group>
     </group>
   )
 }

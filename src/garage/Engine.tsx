@@ -7,6 +7,7 @@ import { ENGINE_SLOTS } from '../sim'
 import type { EngineSlot } from '../sim/types'
 import { useStandStore } from '../store/standStore'
 import { palette } from '../ui/palette'
+import { DropIn } from './DropIn'
 import { BANK, type EngineLayout, engineLayout } from './layout'
 import { Radiator } from './models/Cooling'
 import { Bank, EngineBlock, PistonsInMotion } from './models/EngineBlock'
@@ -72,37 +73,64 @@ export function Engine() {
             isXray={isXray}
           />
         ))}
-        {isXray && build.pistons !== null && <PistonsInMotion layout={layout} pistons={build.pistons} />}
+        {build.pistons !== null && (
+          <DropIn key={`${build.block}-${build.pistons}`}>
+            {isXray && <PistonsInMotion layout={layout} pistons={build.pistons} />}
+          </DropIn>
+        )}
       </SlotGroup>
       <SlotGroup {...slotProps('cam')}>
-        {build.cam !== null &&
-          layout.banks.map((bank) => (
-            <Bank
-              key={bank.angleRad}
-              layout={layout}
-              bank={bank}
-              cam={build.cam}
-              isDiesel={isDiesel}
-              isXray={isXray}
-              coverOnly
-            />
-          ))}
+        {build.cam !== null && (
+          <DropIn key={`${build.block}-${build.cam}`}>
+            {layout.banks.map((bank) => (
+              <Bank
+                key={bank.angleRad}
+                layout={layout}
+                bank={bank}
+                cam={build.cam}
+                isDiesel={isDiesel}
+                isXray={isXray}
+                coverOnly
+              />
+            ))}
+          </DropIn>
+        )}
       </SlotGroup>
       <SlotGroup {...slotProps('plugs')}>
-        {build.plugs !== null && <Plugs layout={layout} plugs={build.plugs} />}
+        {build.plugs !== null && (
+          <DropIn key={`${build.block}-${build.plugs}`}>
+            <Plugs layout={layout} plugs={build.plugs} />
+          </DropIn>
+        )}
       </SlotGroup>
       <SlotGroup {...slotProps('fuelSystem')}>
-        {build.fuelSystem !== null && <Intake layout={layout} fuelSystem={build.fuelSystem} />}
+        {build.fuelSystem !== null && (
+          <DropIn key={`${build.block}-${build.fuelSystem}`}>
+            <Intake layout={layout} fuelSystem={build.fuelSystem} />
+          </DropIn>
+        )}
       </SlotGroup>
       <SlotGroup {...slotProps('boost')}>
-        {build.boost !== null && <Turbo layout={layout} boost={build.boost} />}
+        {build.boost !== null && (
+          <DropIn key={`${build.block}-${build.boost}`}>
+            <Turbo layout={layout} boost={build.boost} />
+          </DropIn>
+        )}
       </SlotGroup>
       <SlotGroup {...slotProps('exhaust')}>
         <ExhaustManifold layout={layout} />
-        {build.exhaust !== null && <Tailpipe layout={layout} exhaust={build.exhaust} />}
+        {build.exhaust !== null && (
+          <DropIn key={`${build.block}-${build.exhaust}`}>
+            <Tailpipe layout={layout} exhaust={build.exhaust} />
+          </DropIn>
+        )}
       </SlotGroup>
       <SlotGroup {...slotProps('cooling')}>
-        {build.cooling !== null && <Radiator layout={layout} cooling={build.cooling} />}
+        {build.cooling !== null && (
+          <DropIn key={`${build.block}-${build.cooling}`}>
+            <Radiator layout={layout} cooling={build.cooling} />
+          </DropIn>
+        )}
       </SlotGroup>
       {ENGINE_SLOTS.map((slot) => (
         <SlotMarker

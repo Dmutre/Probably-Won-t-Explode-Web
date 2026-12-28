@@ -7,6 +7,7 @@ import { useStandStore } from '../store/standStore'
 import { palette } from '../ui/palette'
 import { FailureEffects, WarningEffects } from './Effects'
 import { Engine } from './Engine'
+import { EngineAudio } from './EngineAudio'
 import { engineLayout } from './layout'
 import { Workshop } from './Workshop'
 
@@ -31,6 +32,7 @@ export function StandScene() {
       <WarningEffects />
       <FailureEffects />
       <SimulationTicker />
+      <EngineAudio />
       <CameraRig />
       <OrbitControls makeDefault minDistance={0.8} maxDistance={6} maxPolarAngle={Math.PI / 2.1} />
     </>

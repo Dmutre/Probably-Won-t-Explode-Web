@@ -1,20 +1,15 @@
-import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
-import type { Group } from 'three'
 import { gameData } from '../../data'
 import type { SlotPartId } from '../../sim'
 import { palette } from '../../ui/palette'
 import type { EngineLayout, Vec3 } from '../layout'
-import { engineMotion } from '../motion'
 import { add, Metal, Tube } from './primitives'
 
 // A radiator's face area grows with the heat it sheds, so width and height grow with the square root.
 const REFERENCE_RADIATOR_KW = 100
 const REFERENCE_FACE_M = { width: 0.62, height: 0.5 }
 const CORE_FINS = 9
-const FAN_BLADE_ANGLES = Array.from({ length: 5 }, (_, i) => (i * Math.PI * 2) / 5)
 
-/** Radiator with its frame, a fan that turns with the engine, and the two hoses to the block. */
+/** Radiator with its frame and the two hoses to the block. The fan sits on the water pump (EngineBlock). */
 export function Radiator({
   layout,
   cooling,
@@ -26,11 +21,6 @@ export function Radiator({
   const width = REFERENCE_FACE_M.width * scale
   const height = REFERENCE_FACE_M.height * scale
   const center = layout.radiatorCenter
-  const fan = useRef<Group>(null)
-
-  useFrame(() => {
-    if (fan.current) fan.current.rotation.z = engineMotion.crankAngleRad * 1.2
-  })
 
   const top: Vec3 = add(center, [width * 0.3, height / 2 + 0.03, 0])
   const bottom: Vec3 = add(center, [-width * 0.3, -height / 2 - 0.03, 0])
@@ -59,14 +49,6 @@ export function Radiator({
           <boxGeometry args={[width + 0.04, 0.06, 0.08]} />
           <Metal color={palette.castIron} />
         </mesh>
-        <group ref={fan} position={[0, 0, -0.12]}>
-          {FAN_BLADE_ANGLES.map((angle) => (
-            <mesh key={angle} rotation={[0, 0.35, angle]}>
-              <boxGeometry args={[0.05, Math.min(width, height) * 0.4, 0.01]} />
-              <Metal color={palette.rubber} />
-            </mesh>
-          ))}
-        </group>
       </group>
       <Tube
         points={[top, add(top, [0, 0.06, -0.15]), thermostat]}
