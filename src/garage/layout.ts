@@ -2,49 +2,127 @@ import type { BlockSpec, EngineSlot } from '../sim/types'
 
 export type Vec3 = readonly [number, number, number]
 
-/** Sizes of one cylinder section and the block around it, in metres (exaggerated, low-poly). */
-const SECTION_LENGTH_M = 0.34
-const BLOCK_WIDTH_M = 0.5
-const BLOCK_HEIGHT_M = 0.62
-const V_BANK_ANGLE_RAD = 0.45
+/**
+ * Engine geometry in metres, slightly exaggerated for readability. Everything is derived from the block's
+ * cylinder count and layout, so a future block workshop only changes parameters.
+ *
+ * Bank-local axes: x across the bank (+x is the exhaust side), y along the cylinder axis from the crank,
+ * z along the crankshaft (+z is the front, where the radiator sits).
+ */
+export const BANK = {
+  barrelBottomY: 0.08,
+  deckY: 0.4,
+  headTopY: 0.53,
+  coverTopY: 0.63,
+  portY: 0.47,
+  plugTopY: 0.72,
+  pistonRestY: 0.26,
+  strokeM: 0.07,
+} as const
 
-export type BlockLayout = {
-  /** Cylinders per bank and the banks' tilt (one bank for inline engines). */
-  readonly sectionsPerBank: number
-  readonly bankAngles: readonly number[]
-  readonly lengthM: number
+const CYLINDER_PITCH_M = 0.25
+const BANK_END_MARGIN_M = 0.14
+const INLINE_BANK_WIDTH_M = 0.42
+const V_BANK_WIDTH_M = 0.34
+const V_BANK_ANGLE_RAD = 0.72
+/** Crank axis height above the stand's top. */
+const CRANK_Y_M = 0.5
+
+export type BankLayout = {
+  readonly angleRad: number
+  /** -1 mirrors the bank so its exhaust side always faces outwards. */
+  readonly mirror: 1 | -1
   readonly widthM: number
-  readonly heightM: number
+}
+
+export type EngineLayout = {
+  readonly banks: readonly BankLayout[]
+  readonly cylinderZs: readonly number[]
+  readonly bankLengthM: number
+  readonly crankY: number
+  readonly frontZ: number
+  readonly backZ: number
+  readonly crankcase: { readonly widthM: number; readonly bottomY: number; readonly topY: number }
+  readonly isV: boolean
+  /** Per bank, per cylinder. */
+  readonly exhaustPorts: readonly (readonly Vec3[])[]
+  readonly intakePorts: readonly (readonly Vec3[])[]
+  readonly plugTops: readonly Vec3[]
+  /** Where the exhaust of all banks meets behind the engine; the turbo sits here. */
+  readonly exhaustMerge: Vec3
+  readonly tailpipeEnd: Vec3
+  readonly intakePlenum: Vec3
+  readonly radiatorCenter: Vec3
   readonly sockets: Readonly<Record<EngineSlot, Vec3>>
 }
 
-export const SECTION_SIZE = { lengthM: SECTION_LENGTH_M, widthM: BLOCK_WIDTH_M, heightM: BLOCK_HEIGHT_M }
+/** Bank-local point to engine space. */
+export function bankToEngine(bank: BankLayout, crankY: number, [x, y, z]: Vec3): Vec3 {
+  const mx = x * bank.mirror
+  const cos = Math.cos(bank.angleRad)
+  const sin = Math.sin(bank.angleRad)
+  return [mx * cos - y * sin, crankY + mx * sin + y * cos, z]
+}
 
-/** Where each part sits on a block. The block is built from identical one-cylinder sections. */
-export function blockLayout(block: BlockSpec): BlockLayout {
+export function engineLayout(block: BlockSpec): EngineLayout {
   const isV = block.layout === 'v'
-  const sectionsPerBank = isV ? block.cylinders / 2 : block.cylinders
-  const lengthM = sectionsPerBank * SECTION_LENGTH_M + 0.2
-  const widthM = isV ? BLOCK_WIDTH_M * 1.7 : BLOCK_WIDTH_M
-  const heightM = BLOCK_HEIGHT_M
-  const top = heightM + 0.12
-  const halfWidth = widthM / 2
-  const halfLength = lengthM / 2
+  const perBank = isV ? block.cylinders / 2 : block.cylinders
+  const bankLengthM = perBank * CYLINDER_PITCH_M + BANK_END_MARGIN_M
+  const firstZ = -((perBank - 1) * CYLINDER_PITCH_M) / 2
+  const cylinderZs = Array.from({ length: perBank }, (_, i) => firstZ + i * CYLINDER_PITCH_M)
+  const widthM = isV ? V_BANK_WIDTH_M : INLINE_BANK_WIDTH_M
+  // The left bank leans left (+angle) and is mirrored so its exhaust faces left, away from the valley.
+  const banks: BankLayout[] = isV
+    ? [
+        { angleRad: V_BANK_ANGLE_RAD, mirror: -1, widthM },
+        { angleRad: -V_BANK_ANGLE_RAD, mirror: 1, widthM },
+      ]
+    : [{ angleRad: 0, mirror: 1, widthM }]
+
+  const crankY = CRANK_Y_M
+  const frontZ = bankLengthM / 2
+  const backZ = -bankLengthM / 2
+  const at = (bank: BankLayout, local: Vec3) => bankToEngine(bank, crankY, local)
+
+  const exhaustPorts = banks.map((bank) => cylinderZs.map((z) => at(bank, [widthM / 2, BANK.portY, z])))
+  const intakePorts = banks.map((bank) => cylinderZs.map((z) => at(bank, [-widthM / 2, BANK.portY, z])))
+  const plugTops = banks.flatMap((bank) => cylinderZs.map((z) => at(bank, [0, BANK.plugTopY, z])))
+
+  const headTopY = Math.max(...banks.map((bank) => at(bank, [0, BANK.coverTopY, 0])[1]))
+  const intakePlenum: Vec3 = isV
+    ? [0, headTopY + 0.08, 0]
+    : [-(widthM / 2 + 0.2), crankY + BANK.headTopY + 0.04, 0]
+  const exhaustMerge: Vec3 = isV
+    ? [0, crankY - 0.05, backZ - 0.32]
+    : [widthM / 2 + 0.2, crankY + 0.2, backZ - 0.2]
+  const tailpipeEnd: Vec3 = [exhaustMerge[0], 0.22, backZ - 1.05]
+  const radiatorCenter: Vec3 = [0, crankY + 0.2, frontZ + 0.5]
+  const crankcaseWidth = isV ? 0.62 : widthM * 1.08
 
   return {
-    sectionsPerBank,
-    bankAngles: isV ? [-V_BANK_ANGLE_RAD, V_BANK_ANGLE_RAD] : [0],
-    lengthM,
-    widthM,
-    heightM,
+    banks,
+    cylinderZs,
+    bankLengthM,
+    crankY,
+    frontZ,
+    backZ,
+    crankcase: { widthM: crankcaseWidth, bottomY: 0.12, topY: crankY + BANK.barrelBottomY + 0.02 },
+    isV,
+    exhaustPorts,
+    intakePorts,
+    plugTops,
+    exhaustMerge,
+    tailpipeEnd,
+    intakePlenum,
+    radiatorCenter,
     sockets: {
-      pistons: [0, top + 0.02, 0],
-      cam: [0, top + 0.2, -0.02],
-      plugs: [0, top + 0.34, 0.06],
-      fuelSystem: [-halfWidth - 0.24, heightM * 0.75, 0],
-      boost: [halfWidth + 0.32, heightM * 0.85, halfLength * 0.5],
-      exhaust: [halfWidth + 0.26, heightM * 0.35, -halfLength * 0.3],
-      cooling: [0, heightM * 0.55, halfLength + 0.35],
+      pistons: [0, crankY + (isV ? 0.2 : BANK.pistonRestY), 0],
+      cam: [0, headTopY - 0.03, 0],
+      plugs: plugTops[plugTops.length - 1] ?? [0, headTopY, 0],
+      fuelSystem: intakePlenum,
+      boost: exhaustMerge,
+      exhaust: [tailpipeEnd[0], 0.32, backZ - 0.75],
+      cooling: radiatorCenter,
     },
   }
 }

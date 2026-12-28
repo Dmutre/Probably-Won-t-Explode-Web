@@ -1,7 +1,7 @@
 # Progress
 
 **Current stage:** 1, test stand. The stand is playable: build an engine with clicks, run it, read the graph, blow it up.
-**Next step:** task 1.9: deploy a build and let 5–10 people play (deploying to GitHub Pages needs the owner's go-ahead).
+**Next step:** task 1.9: share https://dmutre.github.io/Probably-Won-t-Explode-Web/ with 5–10 people and record feedback here.
 
 ## Stage 1
 
@@ -23,7 +23,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 ## Known issues
 
 - No engine sound yet (GDD: synthesized from rpm, stage 5).
-- The V8's tilted banks look rough; the block model is placeholder low-poly.
+- Models: second pass done (real block, manifolds, turbo, radiator, x-ray pistons). Still missing: part install animation, bevelled edges, textures-free details (bolts, stickers), garage dressing.
 - Part changes show their exact effect on every option, not only on hover.
 - Moving parts to a bigger block keeps a small radiator (e.g. V8 with radiator S starts at reliability 0). Intended as a lesson, but check it in playtests.
 
@@ -34,6 +34,8 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - Should the block be shown in cutaway so the pistons are visible? Default: no, revisit after playtests.
 
 ## Later
+
+- Model polish, in order: part install animation (part drops into its socket), bevelled edges on blocks and covers, small details (bolts, oil cap, stickers), engine sound from rpm, more garage props (Grandpa's notes on napkins, shelves)
 
 - Block workshop
 - Turbine engines

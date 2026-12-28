@@ -7,27 +7,26 @@ import { useStandStore } from '../store/standStore'
 import { palette } from '../ui/palette'
 import { FailureEffects, WarningEffects } from './Effects'
 import { Engine } from './Engine'
-import { blockLayout } from './layout'
+import { engineLayout } from './layout'
+import { Workshop } from './Workshop'
 
 // Longest simulated frame: after a hidden tab the sim shouldn't jump minutes ahead.
 const MAX_FRAME_S = 0.1
-const OVERVIEW_CAMERA = new Vector3(2.2, 1.8, 2.6)
+const OVERVIEW_CAMERA = new Vector3(2.4, 1.9, 2.8)
 const OVERVIEW_TARGET = new Vector3(0, 0.6, 0)
 // The camera backs off further from bigger blocks so the whole socket area stays in view.
 const FOCUS_DISTANCE_M = 1.4
 const CAMERA_EASE_PER_S = 4
+const PISTON_VIEW = new Vector3(1, 0.3, 0.55).normalize()
 
 export function StandScene() {
   return (
     <>
       <color attach="background" args={[palette.sky]} />
-      <ambientLight intensity={0.7} />
-      <directionalLight position={[3, 6, 4]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[60, 60]} />
-        <meshStandardMaterial color={palette.floor} />
-      </mesh>
-      <StandFrame />
+      <hemisphereLight args={[palette.sky, palette.floor, 0.6]} />
+      <pointLight position={[0.3, 2.6, 0.4]} intensity={6} distance={6} color={palette.steam} />
+      <directionalLight position={[3, 6, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
+      <Workshop />
       <Engine />
       <WarningEffects />
       <FailureEffects />
@@ -35,16 +34,6 @@ export function StandScene() {
       <CameraRig />
       <OrbitControls makeDefault minDistance={0.8} maxDistance={6} maxPolarAngle={Math.PI / 2.1} />
     </>
-  )
-}
-
-/** A low steel pallet the engine is bolted to. */
-function StandFrame() {
-  return (
-    <mesh position={[0, -0.04, 0]} receiveShadow>
-      <boxGeometry args={[1.6, 0.08, 2]} />
-      <meshStandardMaterial color={palette.standFrame} flatShading />
-    </mesh>
   )
 }
 
@@ -66,14 +55,18 @@ function CameraRig() {
 
   const goal = useMemo(() => {
     if (selectedSlot === null) return { target: OVERVIEW_TARGET, position: OVERVIEW_CAMERA }
-    const layout = blockLayout(gameData.blocks[block])
+    const layout = engineLayout(gameData.blocks[block])
     const [x, y, z] = layout.sockets[selectedSlot]
     const target = new Vector3(x, y, z)
-    const outward = new Vector3(x, 0.5, z)
-      .normalize()
-      .add(new Vector3(0.35, 0.45, 0.35))
-      .normalize()
-    const distanceM = FOCUS_DISTANCE_M + layout.lengthM * 0.8
+    // Pistons are seen through the side of the block; everything else from outside its own socket.
+    const outward =
+      selectedSlot === 'pistons'
+        ? PISTON_VIEW
+        : new Vector3(x, 0.5, z)
+            .normalize()
+            .add(new Vector3(0.35, 0.45, 0.35))
+            .normalize()
+    const distanceM = FOCUS_DISTANCE_M + layout.bankLengthM * 0.8
     return { target, position: target.clone().addScaledVector(outward, distanceM) }
   }, [selectedSlot, block])
 

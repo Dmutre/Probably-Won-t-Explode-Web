@@ -2,6 +2,13 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (engine models, second pass)
+
+- **Engine models are procedural, built in code from the block's parameters** (`src/garage/layout.ts`): banks of cylinders, head and valve cover per bank, manifolds as tubes from each port. A block-workshop block will get a model for free.
+- **The valve cover belongs to the camshaft slot and shows it by colour** (blue low-end, purple all-round, red ribbed sport). Pistons are inside the block: selecting or hovering the pistons slot turns the block see-through and shows them moving.
+- **Moving parts follow the simulation at 12% of real speed** (pulleys, fan, pistons); exhaust pipes glow from a third of peak power. Real rpm would just strobe.
+- **GitHub Pages deploys every push to main** (`.github/workflows/pages.yml`) so playtesters only need a link.
+
 ## 2026-12-28 (stage 1: stand UI)
 
 - **No `backdrop-filter` on panels.** Blur over the WebGL canvas made frames extremely slow under software rendering and would hurt weak laptops; panels are near-opaque instead.

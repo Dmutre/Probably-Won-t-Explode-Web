@@ -5,7 +5,7 @@ import { gameData } from '../data'
 import { escalationOf, type FailureCause } from '../sim'
 import { useStandStore } from '../store/standStore'
 import { palette } from '../ui/palette'
-import { blockLayout, type Vec3 } from './layout'
+import { engineLayout, type Vec3 } from './layout'
 
 type ParticleInit = {
   readonly position: Vec3
@@ -102,7 +102,7 @@ function jitter(spread: number): number {
 
 function useSockets() {
   const block = useStandStore((s) => s.build.block)
-  return useMemo(() => blockLayout(gameData.blocks[block]).sockets, [block])
+  return useMemo(() => engineLayout(gameData.blocks[block]).sockets, [block])
 }
 
 /** Steam, smoke and puffs while a part is under stress: the player's cue to ease off. */
