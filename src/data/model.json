@@ -41,7 +41,8 @@
     "crankTimeS": 0.8,
     "wornPlugsCrankMultiplier": 3,
     "dieselCrankMultiplier": 1.8,
-    "noiseDbAt1Kw": 72
+    "noiseDbAt1Kw": 72,
+    "catchFlareShare": 1.5
   },
   "fuels": {
     "petrol": {

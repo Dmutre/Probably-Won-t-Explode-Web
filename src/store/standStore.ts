@@ -43,8 +43,13 @@ type StandStore = {
   readonly selectedSlot: EngineSlot | null
   /** Counts failures so effects can restart for each new one. */
   readonly failureCount: number
+  /** View modes: a see-through block shows pistons, crank and cam; exploded pulls the modules apart. */
+  readonly isXray: boolean
+  readonly isExploded: boolean
 
   readonly selectSlot: (slot: EngineSlot | null) => void
+  readonly toggleXray: () => void
+  readonly toggleExploded: () => void
   readonly installPart: <S extends EngineSlot>(slot: S, part: SlotPartId[S]) => void
   readonly selectBlock: (block: BlockId) => void
   readonly start: () => void
@@ -80,8 +85,12 @@ export const useStandStore = create<StandStore>((set, get) => {
     input: { throttle: 0, dynoLoad: 1 },
     selectedSlot: null,
     failureCount: 0,
+    isXray: false,
+    isExploded: false,
 
     selectSlot: (slot) => set({ selectedSlot: slot }),
+    toggleXray: () => set({ isXray: !get().isXray }),
+    toggleExploded: () => set({ isExploded: !get().isExploded }),
     installPart: (slot, part) => {
       const { build, stand } = get()
       if (stand.failure || build[slot] === part) return

@@ -28,7 +28,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 ## Known issues
 
-- Models: second pass done (real block, manifolds, turbo, radiator, x-ray pistons, install animation). Still missing: bevelled edges, small details (bolts, stickers), garage dressing.
+- Models: third pass done (bevelled block, head bolts, oil filter, dipstick, starter, crossflow radiator on its own feet, fan on the pump). Still missing: stickers, garage dressing.
 - Part changes show their exact effect on every option, not only on hover.
 - Moving parts to a bigger block keeps a small radiator (e.g. V8 with radiator S starts at reliability 0). Intended as a lesson, but check it in playtests.
 
@@ -40,7 +40,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 ## Later
 
-- Model polish, in order: bevelled edges on blocks and covers, small details (bolts, oil cap, stickers), more garage props (Grandpa's notes on napkins, shelves)
+- Model polish: stickers and labels, more garage props (Grandpa's notes on napkins, shelves)
 
 - Block workshop
 - Turbine engines

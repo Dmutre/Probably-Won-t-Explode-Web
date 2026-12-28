@@ -7,7 +7,9 @@ import { create } from 'zustand'
 const MASTER_VOLUME = 0.5
 const IDLE_GAIN = 0.07
 const THROTTLE_GAIN = 0.2
-const STARTER_HZ = 170
+const STARTER_WHINE_HZ = 720
+/** How deep the starter's pitch dips on every compression stroke, as a share of its pitch. */
+const COMPRESSION_DIP_SHARE = 0.22
 const SMOOTHING_S = 0.04
 
 type EngineVoice = {
@@ -74,11 +76,16 @@ function createEngineVoice(ctx: AudioContext, output: AudioNode): EngineVoice {
   harmonicGain.connect(filter)
 
   const starter = ctx.createOscillator()
-  starter.type = 'triangle'
-  starter.frequency.value = STARTER_HZ
+  // An electric motor's whine through a gearbox: a bright sawtooth, softened by a lowpass.
+  starter.type = 'sawtooth'
+  starter.frequency.value = STARTER_WHINE_HZ
+  const starterFilter = ctx.createBiquadFilter()
+  starterFilter.type = 'lowpass'
+  starterFilter.frequency.value = 1800
   const starterGain = ctx.createGain()
   starterGain.gain.value = 0
-  starter.connect(starterGain)
+  starter.connect(starterFilter)
+  starterFilter.connect(starterGain)
   starterGain.connect(output)
 
   for (const oscillator of [firing, harmonic, starter]) oscillator.start()
@@ -91,6 +98,8 @@ export type EngineSoundState = {
   readonly cylinders: number
   readonly isRunning: boolean
   readonly isCranking: boolean
+  /** Crank speed while the starter turns it. */
+  readonly starterRpm: number
   /** Extra loudness of the exhaust over a muffler, dB. */
   readonly exhaustLoudnessDb: number
 }
@@ -108,8 +117,42 @@ export function updateEngineSound(state: EngineSoundState): void {
   voice.harmonic.frequency.setTargetAtTime(firingHz / 2, now, SMOOTHING_S)
   voice.filter.frequency.setTargetAtTime((300 + 2200 * state.throttle) * brightness, now, SMOOTHING_S)
   voice.gain.gain.setTargetAtTime(level * loudness, now, SMOOTHING_S)
-  voice.starterGain.gain.setTargetAtTime(state.isCranking ? 0.06 : 0, now, SMOOTHING_S)
-  voice.starter.frequency.setTargetAtTime(STARTER_HZ + Math.sin(now * 40) * 25, now, 0.01)
+  updateStarter(state, now)
+}
+
+let nextCompressionAt = 0
+let wasCranking = false
+
+/**
+ * Cranking: each cylinder's compression stroke loads the starter, so its whine dips and the engine
+ * chugs at the compression rate (starter rpm / 60 × cylinders / 2). When it catches, a short cough.
+ */
+function updateStarter(state: EngineSoundState, now: number): void {
+  if (!voice) return
+  voice.starterGain.gain.setTargetAtTime(state.isCranking ? 0.05 : 0, now, 0.02)
+  if (wasCranking && !state.isCranking && state.isRunning) playCatch()
+  wasCranking = state.isCranking
+  if (!state.isCranking) {
+    nextCompressionAt = now
+    return
+  }
+  if (now < nextCompressionAt) return
+  const compressionsPerS = (state.starterRpm / 60) * Math.max(1, state.cylinders / 2)
+  const intervalS = 1 / compressionsPerS
+  const dipped = STARTER_WHINE_HZ * (1 - COMPRESSION_DIP_SHARE)
+  voice.starter.frequency.cancelScheduledValues(now)
+  voice.starter.frequency.setValueAtTime(STARTER_WHINE_HZ, now)
+  voice.starter.frequency.linearRampToValueAtTime(dipped, now + intervalS * 0.35)
+  voice.starter.frequency.linearRampToValueAtTime(STARTER_WHINE_HZ, now + intervalS * 0.9)
+  burst(Math.min(0.12, intervalS * 0.8), 350, 0.35)
+  thump(95, 55, Math.min(0.1, intervalS * 0.7), 0.25)
+  nextCompressionAt = now + intervalS
+}
+
+/** The first firings as the engine catches. */
+function playCatch(): void {
+  burst(0.18, 900, 0.5)
+  thump(120, 50, 0.2, 0.45)
 }
 
 /** A short burst of filtered noise. */

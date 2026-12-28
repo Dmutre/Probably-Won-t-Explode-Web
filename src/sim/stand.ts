@@ -163,7 +163,7 @@ function integrate(
   }
   if (state.crankingS > 0) {
     const crankingS = Math.max(0, state.crankingS - dtS)
-    const rpm = crankingS > 0 ? model.starterRpm : model.idleRpm
+    const rpm = crankingS > 0 ? model.starterRpm : model.idleRpm * model.catchFlareShare
     return { ...state, timeS: state.timeS + dtS, rpm, crankingS }
   }
 

@@ -17,7 +17,7 @@ export function TopBar() {
   const blocks = Object.keys(gameData.blocks) as BlockId[]
 
   return (
-    <header className="panel topbar">
+    <header className="sidebar-section">
       <div className="topbar-row">
         <h1>{t('app.title')}</h1>
         <div className="topbar-actions">
@@ -43,7 +43,6 @@ export function TopBar() {
           </button>
         ))}
       </fieldset>
-      <p className="muted hint">{t('ui.hint')}</p>
     </header>
   )
 }

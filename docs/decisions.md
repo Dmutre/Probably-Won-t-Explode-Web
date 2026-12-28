@@ -2,6 +2,13 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (module list, internals, starter)
+
+- **One sidebar instead of separate panels:** title and sound/language, block choice, the list of engine modules (colour dot, slot, installed part) and two view modes. Clicking a module flies the camera there and opens the picker, so hidden parts like the pistons are always reachable.
+- **See-through mode shows real kinematics:** pistons ride a slider-crank (y = r·cos θ + √(L² − (r·sin θ)²)), the crank has webs and pins with real phasing (flat 0/180/180/0 for the four, cross-plane for the V8), the camshaft turns at half crank speed.
+- **Exploded view** pulls every module away from the block along its own direction.
+- **The engine flares to 1.5× idle when it catches**, then settles. The starter sound dips on every compression stroke (starter rpm/60 × cylinders/2 a second).
+
 ## 2026-12-28 (stand mechanics, vehicle sim)
 
 - **Starting cranks first.** 0.8 s on the starter; worn plugs ×3, diesels ×1.8.

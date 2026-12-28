@@ -10,9 +10,10 @@ import { palette } from '../ui/palette'
 import { DropIn } from './DropIn'
 import { BANK, type EngineLayout, engineLayout } from './layout'
 import { Radiator } from './models/Cooling'
-import { Bank, EngineBlock, PistonsInMotion } from './models/EngineBlock'
+import { Bank, EngineBlock } from './models/EngineBlock'
 import { ExhaustManifold, Tailpipe, Turbo } from './models/Exhaust'
 import { Intake } from './models/Intake'
+import { Internals } from './models/Internals'
 import { Plugs } from './models/Plugs'
 import { engineMotion, VISUAL_SPEED_SHARE } from './motion'
 
@@ -21,6 +22,17 @@ const SHAKE_AT_REDLINE_M = 0.004
 const SHAKE_UNDER_STRESS_M = 0.025
 const GLOW_START_SHARE = 0.35
 const HOVER_TINT = new Color(palette.socketHover)
+// Exploded view: how far each module moves away from the block, metres.
+const EXPLODE_OFFSETS: Readonly<Record<EngineSlot, readonly [number, number, number]>> = {
+  pistons: [0, 0, 0],
+  cam: [0, 0.35, 0],
+  plugs: [0, 0.7, 0],
+  fuelSystem: [-0.45, 0.2, 0],
+  boost: [0.45, 0.25, -0.35],
+  exhaust: [0.4, -0.05, -0.4],
+  cooling: [0, 0.05, 0.55],
+}
+const EXPLODE_EASE_PER_S = 5
 const NO_TINT = new Color('#000000')
 
 export function Engine() {
@@ -31,7 +43,8 @@ export function Engine() {
   const [hoveredSlot, setHoveredSlot] = useState<EngineSlot | null>(null)
   const shakeRef = useRef<Group>(null)
   const isDiesel = block.fuel === 'diesel'
-  const isXray = selectedSlot === 'pistons' || hoveredSlot === 'pistons'
+  const isXrayMode = useStandStore((s) => s.isXray)
+  const isXray = isXrayMode || selectedSlot === 'pistons' || hoveredSlot === 'pistons'
 
   useFrame(({ clock }, frameS) => {
     const { stand, stats } = useStandStore.getState()
@@ -73,11 +86,9 @@ export function Engine() {
             isXray={isXray}
           />
         ))}
-        {build.pistons !== null && (
-          <DropIn key={`${build.block}-${build.pistons}`}>
-            {isXray && <PistonsInMotion layout={layout} pistons={build.pistons} />}
-          </DropIn>
-        )}
+        {isXray && <Internals layout={layout} pistons={build.pistons} />}
+        {/* Pistons are hidden inside the block; the drop still plays its clunk. */}
+        {build.pistons !== null && <DropIn key={`${build.block}-${build.pistons}`}>{null}</DropIn>}
       </SlotGroup>
       <SlotGroup {...slotProps('cam')}>
         {build.cam !== null && (
@@ -155,6 +166,7 @@ type SlotGroupProps = {
 /** Makes every mesh of a part clickable; hovering tints the whole part. */
 function SlotGroup({ slot, hoveredSlot, onHover, children }: SlotGroupProps) {
   const selectSlot = useStandStore((s) => s.selectSlot)
+  const isExploded = useStandStore((s) => s.isExploded)
   const isSelected = useStandStore((s) => s.selectedSlot === slot)
   const group = useRef<Group>(null)
   // Pistons are shown in their own colour (old, standard, forged), so their slot is never tinted.
@@ -169,6 +181,18 @@ function SlotGroup({ slot, hoveredSlot, onHover, children }: SlotGroupProps) {
       material.emissive.copy(isLit ? HOVER_TINT : NO_TINT)
       material.emissiveIntensity = isLit ? 0.35 : 1
     })
+  })
+
+  useFrame((_, frameS) => {
+    const g = group.current
+    if (!g) return
+    const [x, y, z] = isExploded ? EXPLODE_OFFSETS[slot] : [0, 0, 0]
+    const ease = Math.min(1, frameS * EXPLODE_EASE_PER_S)
+    g.position.set(
+      g.position.x + (x - g.position.x) * ease,
+      g.position.y + (y - g.position.y) * ease,
+      g.position.z + (z - g.position.z) * ease,
+    )
   })
 
   return (

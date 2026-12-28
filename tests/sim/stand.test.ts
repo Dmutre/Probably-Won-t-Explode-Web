@@ -95,6 +95,7 @@ describe('test stand', () => {
     const state = runStand({ block: 'inline4' }, { throttle: 0, dynoLoad: 1 }, 3)
     expect(state.crankingS).toBe(0)
     expect(state.rpm).toBeGreaterThan(standModel.starterRpm)
+    expect(state.rpm).toBeLessThan(standModel.idleRpm * standModel.catchFlareShare)
   })
 
   it('the V8 burns more fuel and is louder than the Rattler at full throttle', () => {

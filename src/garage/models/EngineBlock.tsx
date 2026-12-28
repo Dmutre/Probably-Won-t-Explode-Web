@@ -1,6 +1,7 @@
+import { RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import type { Group, Mesh } from 'three'
+import type { Group } from 'three'
 import type { SlotPartId } from '../../sim'
 import { palette } from '../../ui/palette'
 import { BANK, type BankLayout, type EngineLayout } from '../layout'
@@ -22,25 +23,46 @@ export function EngineBlock({ layout, isDiesel, isXray }: BlockProps) {
 
   return (
     <group>
-      <mesh position={[0, crankcase.bottomY + height / 2, 0]} castShadow>
-        <boxGeometry args={[crankcase.widthM, height, bankLengthM]} />
+      <RoundedBox
+        args={[crankcase.widthM, height, bankLengthM]}
+        radius={0.035}
+        smoothness={2}
+        position={[0, crankcase.bottomY + height / 2, 0]}
+        castShadow
+      >
         <XrayMetal color={color} isXray={isXray} />
-      </mesh>
-      {/* Oil pan: narrower and a little deeper at the back, like a real sump. */}
-      <mesh position={[0, crankcase.bottomY - 0.05, -0.03]} castShadow>
-        <boxGeometry args={[crankcase.widthM * 0.8, 0.1, bankLengthM * 0.9]} />
+      </RoundedBox>
+      {/* Oil pan: narrower and a little deeper at the back, like a real sump, with its drain plug. */}
+      <RoundedBox
+        args={[crankcase.widthM * 0.8, 0.1, bankLengthM * 0.9]}
+        radius={0.025}
+        smoothness={2}
+        position={[0, crankcase.bottomY - 0.05, -0.03]}
+        castShadow
+      >
         <Metal color={palette.castIron} />
+      </RoundedBox>
+      <mesh position={[0, crankcase.bottomY - 0.1, -bankLengthM * 0.3]}>
+        <cylinderGeometry args={[0.02, 0.02, 0.02, 6]} />
+        <Metal color={palette.chrome} metalness={0.9} />
       </mesh>
+      <OilFilterAndDipstick layout={layout} />
+      <StarterMotor layout={layout} />
       <FrontDrive layout={layout} />
       <mesh position={[0, crankY, backZ - 0.07]} rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[crankcase.widthM * 0.62, crankcase.widthM * 0.5, 0.14, 12]} />
         <Metal color={palette.aluminium} metalness={0.5} />
       </mesh>
       <EngineMounts layout={layout} />
-      <mesh position={[0, crankY + 0.1, frontZ + 0.03]} castShadow>
-        <boxGeometry args={[crankcase.widthM * 0.7, 0.36, 0.06]} />
+      <RoundedBox
+        args={[crankcase.widthM * 0.7, 0.36, 0.06]}
+        radius={0.02}
+        smoothness={2}
+        position={[0, crankY + 0.1, frontZ + 0.03]}
+        castShadow
+      >
         <Metal color={palette.castIron} />
-      </mesh>
+      </RoundedBox>
     </group>
   )
 }
@@ -83,10 +105,16 @@ export function Bank({ layout, bank, cam, isDiesel, isXray, coverOnly = false }:
           <XrayMetal color={color} isXray={isXray} />
         </mesh>
       ))}
-      <mesh position={[0, BANK.deckY + headHeight / 2, 0]} castShadow>
-        <boxGeometry args={[bank.widthM * 1.06, headHeight, layout.bankLengthM]} />
+      <RoundedBox
+        args={[bank.widthM * 1.06, headHeight, layout.bankLengthM]}
+        radius={0.02}
+        smoothness={2}
+        position={[0, BANK.deckY + headHeight / 2, 0]}
+        castShadow
+      >
         <XrayMetal color={palette.cylinderHead} isXray={isXray} />
-      </mesh>
+      </RoundedBox>
+      <HeadBolts layout={layout} bank={bank} />
     </group>
   )
 }
@@ -109,10 +137,14 @@ function ValveCover({ layout, bank, cam, isXray }: ValveCoverProps) {
   const ribs = cam === 'sport' ? [-0.1, -0.05, 0, 0.05, 0.1] : [0]
   return (
     <group position={[0, BANK.headTopY + height / 2, 0]}>
-      <mesh castShadow>
-        <boxGeometry args={[bank.widthM * 0.82, height, layout.bankLengthM * 0.96]} />
+      <RoundedBox
+        args={[bank.widthM * 0.82, height, layout.bankLengthM * 0.96]}
+        radius={0.03}
+        smoothness={3}
+        castShadow
+      >
         <XrayMetal color={CAM_COLORS[cam]} isXray={isXray} />
-      </mesh>
+      </RoundedBox>
       {ribs.map((x) => (
         <mesh key={x} position={[x * bank.widthM * 2.5, height / 2 + 0.01, 0]}>
           <boxGeometry args={[0.02, 0.02, layout.bankLengthM * 0.8]} />
@@ -124,62 +156,6 @@ function ValveCover({ layout, bank, cam, isXray }: ValveCoverProps) {
         <Metal color={palette.rubber} />
       </mesh>
     </group>
-  )
-}
-
-/** Pistons and connecting rods, moving with the crank. Only drawn when the block is see-through. */
-export function PistonsInMotion({
-  layout,
-  pistons,
-}: {
-  readonly layout: EngineLayout
-  readonly pistons: SlotPartId['pistons']
-}) {
-  const color =
-    pistons === 'forged' ? palette.pistonsForged : pistons === 'old' ? palette.pistonsOld : palette.pistons
-  const refs = useRef<(Mesh | null)[]>([])
-  const count = layout.cylinderZs.length
-
-  useFrame(() => {
-    layout.banks.forEach((_, bankIndex) => {
-      layout.cylinderZs.forEach((_, i) => {
-        const mesh = refs.current[bankIndex * count + i]
-        if (!mesh) return
-        // Firing order spreads the cylinders evenly over two crank turns.
-        const phase = (i * Math.PI * 2 * (count > 1 ? 2 : 1)) / count + (bankIndex * Math.PI) / 2
-        mesh.position.y = BANK.pistonRestY + BANK.strokeM * Math.cos(engineMotion.crankAngleRad + phase)
-      })
-    })
-  })
-
-  return (
-    <>
-      {layout.banks.map((bank, bankIndex) => (
-        <group
-          key={bank.angleRad}
-          position={[0, layout.crankY, 0]}
-          rotation={[0, 0, bank.angleRad]}
-          scale={[bank.mirror, 1, 1]}
-        >
-          {layout.cylinderZs.map((z, i) => (
-            <mesh
-              key={z}
-              position={[0, BANK.pistonRestY, z]}
-              ref={(mesh) => {
-                refs.current[bankIndex * count + i] = mesh
-              }}
-            >
-              <cylinderGeometry args={[bank.widthM * 0.36, bank.widthM * 0.36, 0.09, 12]} />
-              <Metal color={color} metalness={0.6} roughness={0.35} />
-              <mesh position={[0, -0.12, 0]}>
-                <boxGeometry args={[0.04, 0.2, 0.03]} />
-                <Metal color={palette.castIron} metalness={0.5} />
-              </mesh>
-            </mesh>
-          ))}
-        </group>
-      ))}
-    </>
   )
 }
 
@@ -302,6 +278,75 @@ function Fan({ at }: { readonly at: readonly [number, number, number] }) {
           </group>
         ))}
       </group>
+    </group>
+  )
+}
+
+/** A bolt either side of every cylinder, along the head's top edges. */
+function HeadBolts({ layout, bank }: { readonly layout: EngineLayout; readonly bank: BankLayout }) {
+  const pitch = layout.bankLengthM / layout.cylinderZs.length
+  const zs = [...layout.cylinderZs.map((z) => z - pitch / 2), (layout.cylinderZs.at(-1) ?? 0) + pitch / 2]
+  const x = bank.widthM * 0.47
+  return (
+    <>
+      {zs.flatMap((z) =>
+        [-x, x].map((bx) => (
+          <mesh key={`${bx}:${z}`} position={[bx, BANK.headTopY + 0.008, z]}>
+            <cylinderGeometry args={[0.012, 0.012, 0.016, 6]} />
+            <Metal color={palette.chrome} metalness={0.9} roughness={0.3} />
+          </mesh>
+        )),
+      )}
+    </>
+  )
+}
+
+/** The white oil filter canister and the dipstick: the first things a mechanic looks for. */
+function OilFilterAndDipstick({ layout }: { readonly layout: EngineLayout }) {
+  const side = -(layout.crankcase.widthM / 2 + 0.06)
+  const filterZ = layout.frontZ * 0.35
+  return (
+    <group>
+      <group position={[side, layout.crankY - 0.12, filterZ]} rotation={[0, 0, Math.PI / 2]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.055, 0.055, 0.12, 12]} />
+          <Metal color={palette.oilFilter} metalness={0.1} />
+        </mesh>
+        <mesh>
+          <cylinderGeometry args={[0.057, 0.057, 0.025, 12]} />
+          <Metal color={palette.oilFilterStripe} metalness={0.1} />
+        </mesh>
+      </group>
+      <mesh position={[side + 0.04, layout.crankY + 0.08, -layout.frontZ * 0.3]}>
+        <cylinderGeometry args={[0.006, 0.006, 0.3, 6]} />
+        <Metal color={palette.chrome} metalness={0.9} />
+      </mesh>
+      <mesh
+        position={[side + 0.04, layout.crankY + 0.25, -layout.frontZ * 0.3]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <torusGeometry args={[0.025, 0.008, 6, 10]} />
+        <Metal color={palette.coil} metalness={0} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Starter motor and its solenoid, bolted next to the flywheel housing. */
+function StarterMotor({ layout }: { readonly layout: EngineLayout }) {
+  const x = layout.crankcase.widthM / 2 + 0.05
+  const y = layout.crankY - 0.16
+  const z = layout.backZ + 0.08
+  return (
+    <group position={[x, y, z]}>
+      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.05, 0.05, 0.18, 10]} />
+        <Metal color={palette.rubber} metalness={0.3} />
+      </mesh>
+      <mesh position={[0, 0.06, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.025, 0.025, 0.1, 8]} />
+        <Metal color={palette.chrome} metalness={0.8} />
+      </mesh>
     </group>
   )
 }

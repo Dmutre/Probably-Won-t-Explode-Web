@@ -96,5 +96,8 @@
   "unit.decibel": "дБ",
   "ui.cranking": "Крутить стартер…",
   "ui.sound": "Звук",
-  "ui.soundOff": "Без звуку"
+  "ui.soundOff": "Без звуку",
+  "ui.modules": "Модулі двигуна",
+  "ui.xray": "Прозорий блок",
+  "ui.exploded": "Розібраний вигляд"
 }

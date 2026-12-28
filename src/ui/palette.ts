@@ -22,6 +22,8 @@ export const palette = {
   cooling: '#3fc9a0',
   aluminium: '#b9c0c7',
   castIron: '#4b535b',
+  oilFilter: '#f2efe6',
+  oilFilterStripe: '#2f6fd6',
   rubber: '#23262a',
   chrome: '#e3e8ec',
   belt: '#1c1e21',

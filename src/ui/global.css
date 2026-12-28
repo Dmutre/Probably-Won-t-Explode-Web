@@ -30,7 +30,8 @@ h3 {
 }
 
 h1 {
-  font-size: 18px;
+  font-size: 15px;
+  white-space: nowrap;
 }
 
 h2 {
@@ -78,11 +79,20 @@ h3 {
   color: var(--text);
 }
 
-/* Top bar */
-.topbar {
+/* Sidebar: title, block, modules and view modes in one card */
+.sidebar {
   top: 16px;
   left: 16px;
-  max-width: 460px;
+  width: 290px;
+  max-height: calc(100% - 250px);
+  overflow-y: auto;
+  display: grid;
+  gap: 14px;
+}
+
+.sidebar-section + .sidebar-section {
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  padding-top: 12px;
 }
 
 .topbar-row {
@@ -368,4 +378,64 @@ h3 {
 .topbar-actions {
   display: flex;
   gap: 4px;
+}
+
+/* Module list */
+.modules ul {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.module {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  padding: 6px 8px;
+  background: transparent;
+  color: var(--text);
+}
+
+.module:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+.module.selected {
+  background: rgb(255 255 255 / 0.12);
+  outline: 2px solid var(--socketEmpty);
+}
+
+.module-dot {
+  grid-row: span 2;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.module-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.module-part {
+  font-size: 12px;
+  color: var(--textMuted);
+}
+
+.module-part.empty {
+  color: var(--socketEmpty);
+  font-weight: 600;
+}
+
+.view-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
 }

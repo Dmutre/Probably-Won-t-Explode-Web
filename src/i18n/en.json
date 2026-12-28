@@ -96,5 +96,8 @@
   "unit.decibel": "dB",
   "ui.cranking": "Cranking…",
   "ui.sound": "Sound",
-  "ui.soundOff": "Muted"
+  "ui.soundOff": "Muted",
+  "ui.modules": "Engine modules",
+  "ui.xray": "See-through block",
+  "ui.exploded": "Exploded view"
 }
