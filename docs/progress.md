@@ -1,7 +1,7 @@
 # Progress
 
 **Current stage:** 1, test stand. The stand is playable: build an engine with clicks, run it, read the graph, blow it up.
-**Next step:** task 1.9: share https://dmutre.github.io/Probably-Won-t-Explode-Web/ with 5–10 people and record feedback here.
+**Next step:** stage 1 is complete except the playtest (1.9), which runs in parallel: share https://dmutre.github.io/Probably-Won-t-Explode-Web/ with 5–10 people and record feedback here. Stage 2 is planned in `docs/stages/stage-2.md` and starts once the owner says go.
 
 ## Stage 1
 
