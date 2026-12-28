@@ -91,11 +91,13 @@ describe('test stand', () => {
     expect(start('sparkWorn')).toBeGreaterThan(start('sparkNew'))
   })
 
-  it('the engine idles after cranking', () => {
-    const state = runStand({ block: 'inline4' }, { throttle: 0, dynoLoad: 1 }, 3)
-    expect(state.crankingS).toBe(0)
-    expect(state.rpm).toBeGreaterThan(standModel.starterRpm)
-    expect(state.rpm).toBeLessThan(standModel.idleRpm * standModel.catchFlareShare)
+  it('the engine catches, holds a fast idle, then settles to idle', () => {
+    const idle = { throttle: 0, dynoLoad: 1 }
+    const caught = runStand({ block: 'inline4' }, idle, standModel.crankTimeS + 0.8)
+    expect(caught.crankingS).toBe(0)
+    expect(caught.rpm).toBeGreaterThan(standModel.idleRpm * 1.1)
+    const settled = runStand({ block: 'inline4' }, idle, 6, caught)
+    expect(Math.abs(settled.rpm - standModel.idleRpm) / standModel.idleRpm).toBeLessThan(0.2)
   })
 
   it('the V8 burns more fuel and is louder than the Rattler at full throttle', () => {

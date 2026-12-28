@@ -35,6 +35,8 @@ export type StandState = {
   readonly misfires: number
   /** Seconds of cranking left before the engine catches; 0 once it runs. */
   readonly crankingS: number
+  /** Stand time when the engine caught; null before. Drives the fast idle after a start. */
+  readonly caughtAtS: number | null
   readonly fuelLph: number
   readonly noiseDb: number
   readonly failure: StandFailure | null
@@ -83,6 +85,7 @@ export function stoppedStand(environment: Environment): StandState {
     stress: NO_STRESS,
     misfires: 0,
     crankingS: 0,
+    caughtAtS: null,
     fuelLph: 0,
     noiseDb: 0,
     failure: null,
@@ -111,6 +114,7 @@ export function stopEngine(state: StandState): StandState {
     powerKw: 0,
     cylinderLoad: 0,
     crankingS: 0,
+    caughtAtS: null,
     fuelLph: 0,
     noiseDb: 0,
   }
@@ -162,12 +166,13 @@ function integrate(
     return { ...state, timeS: state.timeS + dtS, coolantTempC, stress }
   }
   if (state.crankingS > 0) {
+    // It catches at starter speed; from there its own torque, opened up by the governor, revs it up.
     const crankingS = Math.max(0, state.crankingS - dtS)
-    const rpm = crankingS > 0 ? model.starterRpm : model.idleRpm * model.catchFlareShare
-    return { ...state, timeS: state.timeS + dtS, rpm, crankingS }
+    const timeS = state.timeS + dtS
+    return { ...state, timeS, rpm: model.starterRpm, crankingS, caughtAtS: crankingS > 0 ? null : timeS }
   }
 
-  const throttle = Math.max(clamp(input.throttle, 0, 1), idleThrottle(state.rpm, model))
+  const throttle = Math.max(clamp(input.throttle, 0, 1), idleThrottle(state, model))
   const combustionTorqueNm = throttle * torqueAt(stats.curve, state.rpm)
   const powerShare = hasPowerLoss(state.stress, model) ? model.powerLossTorqueShare : 1
   const torqueNm = combustionTorqueNm * powerShare
@@ -278,8 +283,11 @@ function hasPowerLoss(stress: Readonly<Record<FailureCause, number>>, model: Sta
 }
 
 /** The idle governor opens the throttle a little when rpm drops below idle, so the engine doesn't stall. */
-function idleThrottle(rpm: number, model: StandModel): number {
-  const shortfallShare = (model.idleRpm - rpm) / model.idleRpm
+function idleThrottle(state: StandState, model: StandModel): number {
+  const isFastIdle = state.caughtAtS !== null && state.timeS - state.caughtAtS < model.fastIdleS
+  const targetRpm = model.idleRpm * (isFastIdle ? model.fastIdleShare : 1)
+  const rpm = state.rpm
+  const shortfallShare = (targetRpm - rpm) / targetRpm
   return clamp(shortfallShare * model.idleGovernorGain, 0, model.idleThrottleMax)
 }
 

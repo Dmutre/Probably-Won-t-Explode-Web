@@ -2,6 +2,11 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (starting)
+
+- **Starting is physical.** The engine catches at starter speed and revs up on its own torque; for 1.2 s after catching the idle governor targets 1.5× idle (a fast idle, like a choke), then normal idle. Replaces the instant jump to 1.5× idle.
+- **Starter sound:** solenoid clack in and out, motor whine through the reduction gear, brush hiss, pitch sag and groan on every compression stroke, battery sag over long cranking, a cough when it catches. In `src/audio/starterSound.ts`; shared one-shots in `src/audio/sfx.ts`.
+
 ## 2026-12-28 (realism pass)
 
 - **Engines follow real layouts.** The inline engines are overhead-cam (camshaft in the head, plugs down the middle of the head); the V8 is a classic pushrod engine (one camshaft in the block valley, plugs in the outer side of each head, distributor at the back of the valley).
@@ -16,7 +21,7 @@ Add new decisions at the top: what was decided, why, date. Never delete old ones
 - **One sidebar instead of separate panels:** title and sound/language, block choice, the list of engine modules (colour dot, slot, installed part) and two view modes. Clicking a module flies the camera there and opens the picker, so hidden parts like the pistons are always reachable.
 - **See-through mode shows real kinematics:** pistons ride a slider-crank (y = r·cos θ + √(L² − (r·sin θ)²)), the crank has webs and pins with real phasing (flat 0/180/180/0 for the four, cross-plane for the V8), the camshaft turns at half crank speed.
 - **Exploded view** pulls every module away from the block along its own direction.
-- **The engine flares to 1.5× idle when it catches**, then settles. The starter sound dips on every compression stroke (starter rpm/60 × cylinders/2 a second).
+- **~~The engine flares to 1.5× idle when it catches~~** (replaced, see the starting entry below), then settles. The starter sound dips on every compression stroke (starter rpm/60 × cylinders/2 a second).
 
 ## 2026-12-28 (stand mechanics, vehicle sim)
 

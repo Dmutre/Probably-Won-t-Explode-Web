@@ -128,8 +128,10 @@ export type StandModel = {
   readonly crankTimeS: number
   readonly wornPlugsCrankMultiplier: number
   readonly dieselCrankMultiplier: number
-  /** When the engine catches it flares above idle by this share, then the governor brings it down. */
-  readonly catchFlareShare: number
+  /** Right after catching the governor holds a fast idle (like a choke), this share above idle... */
+  readonly fastIdleShare: number
+  /** ...for this long, then settles to normal idle. */
+  readonly fastIdleS: number
   /** Sound level of an engine burning 1 kW; it rises 10 dB for every tenfold power (sound power ∝ power). */
   readonly noiseDbAt1Kw: number
 }
