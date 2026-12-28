@@ -1,6 +1,6 @@
 import { TORQUE_RPM_PER_KW } from './constants'
 import { clamp, torqueAt } from './engine'
-import type { EngineSlot, EngineStats, Environment, StandModel } from './types'
+import type { EngineSlot, EngineStats, Environment, FuelSpec, StandModel } from './types'
 
 export type FailureCause = 'overheat' | 'overpressure' | 'overrev' | 'misfire'
 
@@ -33,6 +33,10 @@ export type StandState = {
   readonly stress: Readonly<Record<FailureCause, number>>
   /** Misfires so far, fractional between misfires. Worn plugs misfire every Nth combustion cycle. */
   readonly misfires: number
+  /** Seconds of cranking left before the engine catches; 0 once it runs. */
+  readonly crankingS: number
+  readonly fuelLph: number
+  readonly noiseDb: number
   readonly failure: StandFailure | null
 }
 
@@ -54,6 +58,18 @@ const RAD_PER_S_PER_RPM = (2 * Math.PI) / 60
 // A four-stroke cylinder fires once every two revolutions.
 const REVOLUTIONS_PER_CYCLE = 2
 const SECONDS_PER_MINUTE = 60
+const GRAMS_PER_KG = 1000
+const MIN_NOISE_KW = 0.1
+
+/** Fuel flow from the work done: kW × g/kWh gives g/h, then grams to litres. */
+export function fuelLitresPerHour(
+  indicatedKw: number,
+  fuel: FuelSpec,
+  consumptionMultiplier: number,
+): number {
+  const gramsPerHour = Math.max(0, indicatedKw) * fuel.bsfcGPerKwh * consumptionMultiplier
+  return gramsPerHour / GRAMS_PER_KG / fuel.densityKgPerL
+}
 
 export function stoppedStand(environment: Environment): StandState {
   return {
@@ -66,17 +82,42 @@ export function stoppedStand(environment: Environment): StandState {
     cylinderLoad: 0,
     stress: NO_STRESS,
     misfires: 0,
+    crankingS: 0,
+    fuelLph: 0,
+    noiseDb: 0,
     failure: null,
   }
 }
 
-export function startEngine(state: StandState, model: StandModel): StandState {
-  if (state.failure) return state
-  return { ...state, isRunning: true, rpm: model.idleRpm }
+/** Turns the starter. Worn plugs and cold diesels crank longer before they catch. */
+export function startEngine(state: StandState, model: StandModel, stats: EngineStats): StandState {
+  if (state.failure || state.isRunning) return state
+  const plugsShare = stats.hasWornPlugs ? model.wornPlugsCrankMultiplier : 1
+  const fuelShare = stats.fuel === 'diesel' ? model.dieselCrankMultiplier : 1
+  return {
+    ...state,
+    isRunning: true,
+    rpm: model.starterRpm,
+    crankingS: model.crankTimeS * plugsShare * fuelShare,
+  }
 }
 
 export function stopEngine(state: StandState): StandState {
-  return { ...state, isRunning: false, rpm: 0, torqueNm: 0, powerKw: 0, cylinderLoad: 0 }
+  return {
+    ...state,
+    isRunning: false,
+    rpm: 0,
+    torqueNm: 0,
+    powerKw: 0,
+    cylinderLoad: 0,
+    crankingS: 0,
+    fuelLph: 0,
+    noiseDb: 0,
+  }
+}
+
+export function isCranking(state: StandState): boolean {
+  return state.isRunning && state.crankingS > 0
 }
 
 export function escalationOf(stress: number, model: StandModel): Escalation {
@@ -120,6 +161,11 @@ function integrate(
     const stress = { ...recover(state.stress, dtS, model), overheat: overheatStress(coolantTempC, model) }
     return { ...state, timeS: state.timeS + dtS, coolantTempC, stress }
   }
+  if (state.crankingS > 0) {
+    const crankingS = Math.max(0, state.crankingS - dtS)
+    const rpm = crankingS > 0 ? model.starterRpm : model.idleRpm
+    return { ...state, timeS: state.timeS + dtS, rpm, crankingS }
+  }
 
   const throttle = Math.max(clamp(input.throttle, 0, 1), idleThrottle(state.rpm, model))
   const combustionTorqueNm = throttle * torqueAt(stats.curve, state.rpm)
@@ -146,6 +192,13 @@ function integrate(
     ? state.misfires + cycles / misfireInterval(throttle, model)
     : state.misfires
 
+  // Fuel and noise follow the work the cylinders do, including what friction eats.
+  const indicatedKw =
+    ((combustionTorqueNm + frictionTorqueNm(state.rpm, stats, model)) * state.rpm) / TORQUE_RPM_PER_KW
+  const fuelLph = fuelLitresPerHour(indicatedKw, stats.fuelSpec, stats.fuelConsumptionMultiplier)
+  const noiseDb =
+    model.noiseDbAt1Kw + 10 * Math.log10(Math.max(indicatedKw, MIN_NOISE_KW)) + stats.exhaustLoudnessDb
+
   const stress = nextStress(state.stress, { coolantTempC, cylinderLoad, rpm, throttle }, dtS, stats, model)
   const failure = firstFailure(stress)
   const next = {
@@ -157,6 +210,8 @@ function integrate(
     powerKw,
     cylinderLoad,
     misfires,
+    fuelLph,
+    noiseDb,
     stress,
   }
   return failure ? { ...stopEngine(next), failure } : next

@@ -89,5 +89,12 @@
   "grandpa.misfire": "Grandpa: \"White smoke means it works. That was not white smoke.\"",
   "ui.broken": "broken",
   "unit.torque": "N·m",
-  "unit.power": "kW"
+  "unit.power": "kW",
+  "ui.fuel": "Fuel",
+  "ui.noise": "Noise",
+  "unit.fuelRate": "L/h",
+  "unit.decibel": "dB",
+  "ui.cranking": "Cranking…",
+  "ui.sound": "Sound",
+  "ui.soundOff": "Muted"
 }

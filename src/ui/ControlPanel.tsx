@@ -1,6 +1,6 @@
 import { gameData } from '../data'
 import { type TextKey, useT } from '../i18n'
-import { escalationOf, FAILURE_CAUSES } from '../sim'
+import { escalationOf, FAILURE_CAUSES, isCranking } from '../sim'
 import { useStandStore } from '../store/standStore'
 import { percent, whole } from './format'
 
@@ -15,6 +15,7 @@ export function ControlPanel() {
   const isRunning = useStandStore((s) => s.stand.isRunning)
   const hasFailed = useStandStore((s) => s.stand.failure !== null)
   const input = useStandStore((s) => s.input)
+  const isStarting = useStandStore((s) => isCranking(s.stand))
   const start = useStandStore((s) => s.start)
   const stop = useStandStore((s) => s.stop)
   const setThrottle = useStandStore((s) => s.setThrottle)
@@ -40,6 +41,7 @@ export function ControlPanel() {
         <Slider label={t('ui.dynoLoad')} value={input.dynoLoad} onChange={setDynoLoad} />
       </div>
       {!hasStats && <p className="muted">{t('ui.fillEverySlot')}</p>}
+      {isStarting && <p className="muted">{t('ui.cranking')}</p>}
       <Gauges />
       <Warnings />
     </section>
@@ -95,6 +97,8 @@ function Gauges() {
       <Gauge label={t('ui.power')} value={`${whole(stand.powerKw)} ${t('unit.power')}`} />
       <Gauge label={t('ui.coolant')} value={`${whole(stand.coolantTempC)} °C`} tone={tempTone} />
       <Gauge label={t('ui.cylinderLoad')} value={percent(stand.cylinderLoad)} tone={loadTone} />
+      <Gauge label={t('ui.fuel')} value={`${stand.fuelLph.toFixed(1)} ${t('unit.fuelRate')}`} />
+      <Gauge label={t('ui.noise')} value={`${whole(stand.noiseDb)} ${t('unit.decibel')}`} />
       <Gauge label={t('ui.reliability')} value={stats ? whole(stats.reliability) : '—'} />
     </div>
   )

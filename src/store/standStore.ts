@@ -94,7 +94,7 @@ export const useStandStore = create<StandStore>((set, get) => {
     },
     start: () => {
       const { stats, stand } = get()
-      if (stats) set({ stand: startEngine(stand, standModel) })
+      if (stats) set({ stand: startEngine(stand, standModel, stats) })
     },
     stop: () => set({ stand: stopEngine(get().stand), input: { ...get().input, throttle: 0 } }),
     setThrottle: (throttle) => set({ input: { ...get().input, throttle } }),

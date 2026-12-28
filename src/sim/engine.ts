@@ -68,6 +68,9 @@ export function engineStats(build: EngineBuild, data: GameData, _environment: En
     displacementL: block.displacementL,
     coolingCapacityKw,
     hasWornPlugs: parts.plugs[build.plugs].isWorn,
+    fuelConsumptionMultiplier: parts.fuelSystem[build.fuelSystem].consumptionMultiplier,
+    fuelSpec: data.fuels[block.fuel],
+    exhaustLoudnessDb: parts.exhaust[build.exhaust].loudnessDb,
     inertiaKgM2: block.inertiaKgM2,
     thermalMassKjPerK: block.thermalMassKjPerK,
   }

@@ -89,5 +89,12 @@
   "grandpa.misfire": "Дід: «Дим білий, значить, працює. Це був не білий дим».",
   "ui.broken": "зламано",
   "unit.torque": "Н·м",
-  "unit.power": "кВт"
+  "unit.power": "кВт",
+  "ui.fuel": "Пальне",
+  "ui.noise": "Гучність",
+  "unit.fuelRate": "л/год",
+  "unit.decibel": "дБ",
+  "ui.cranking": "Крутить стартер…",
+  "ui.sound": "Звук",
+  "ui.soundOff": "Без звуку"
 }

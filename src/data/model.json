@@ -36,6 +36,21 @@
     "warningStress": 0.3,
     "powerLossStress": 0.6,
     "powerLossTorqueShare": 0.8,
-    "maxStepS": 0.005
+    "maxStepS": 0.005,
+    "starterRpm": 220,
+    "crankTimeS": 0.8,
+    "wornPlugsCrankMultiplier": 3,
+    "dieselCrankMultiplier": 1.8,
+    "noiseDbAt1Kw": 72
+  },
+  "fuels": {
+    "petrol": {
+      "bsfcGPerKwh": 280,
+      "densityKgPerL": 0.745
+    },
+    "diesel": {
+      "bsfcGPerKwh": 230,
+      "densityKgPerL": 0.835
+    }
   }
 }

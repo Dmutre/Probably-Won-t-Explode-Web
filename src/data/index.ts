@@ -20,6 +20,7 @@ export const gameData: GameData = {
   parts: partsJson as PartCatalog,
   engineModel: modelJson.engineModel satisfies EngineModel,
   standModel: modelJson.stand satisfies StandModel,
+  fuels: modelJson.fuels satisfies GameData['fuels'],
   environment: modelJson.environment satisfies Environment,
 }
 

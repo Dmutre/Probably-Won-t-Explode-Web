@@ -123,6 +123,19 @@ export type StandModel = {
   readonly powerLossTorqueShare: number
   /** Longest integration step; longer steps are split. */
   readonly maxStepS: number
+  /** The starter motor turns the crank this fast while cranking. */
+  readonly starterRpm: number
+  readonly crankTimeS: number
+  readonly wornPlugsCrankMultiplier: number
+  readonly dieselCrankMultiplier: number
+  /** Sound level of an engine burning 1 kW; it rises 10 dB for every tenfold power (sound power ∝ power). */
+  readonly noiseDbAt1Kw: number
+}
+
+export type FuelSpec = {
+  /** Brake-specific fuel consumption: grams of fuel per kWh of work. */
+  readonly bsfcGPerKwh: number
+  readonly densityKgPerL: number
 }
 
 export type GameData = {
@@ -130,6 +143,7 @@ export type GameData = {
   readonly parts: PartCatalog
   readonly engineModel: EngineModel
   readonly standModel: StandModel
+  readonly fuels: Readonly<Record<Fuel, FuelSpec>>
   readonly environment: Environment
 }
 
@@ -160,6 +174,9 @@ export type EngineStats = {
   readonly displacementL: number
   readonly coolingCapacityKw: number
   readonly hasWornPlugs: boolean
+  readonly fuelConsumptionMultiplier: number
+  readonly fuelSpec: FuelSpec
+  readonly exhaustLoudnessDb: number
   readonly inertiaKgM2: number
   readonly thermalMassKjPerK: number
 }

@@ -23,10 +23,10 @@ function runStand(
   build: ReferenceEngineBuild,
   input: StandInput,
   durationS: number,
-  from: StandState = startEngine(stoppedStand(environment), standModel),
+  from?: StandState,
 ): StandState {
   const stats = statsOf(build)
-  let state = from
+  let state = from ?? startEngine(stoppedStand(environment), standModel, stats)
   const endS = state.timeS + durationS
   while (state.timeS < endS && !state.failure) {
     state = stepStand(state, input, FRAME_S, stats, standModel, environment)
@@ -73,7 +73,7 @@ describe('test stand', () => {
   it('easing off the throttle during a warning saves the engine', () => {
     const build = { block: 'inline4', boost: 'big', cam: 'sport' }
     const stats = statsOf(build)
-    let state = startEngine(stoppedStand(environment), standModel)
+    let state = startEngine(stoppedStand(environment), standModel, stats)
     while (escalationOf(state.stress.overpressure, standModel) === 'ok') {
       state = stepStand(state, FULL_THROTTLE, FRAME_S, stats, standModel, environment)
     }
@@ -82,12 +82,37 @@ describe('test stand', () => {
 
   it('an engine with a broken part does not start', () => {
     const broken = runStand({ block: 'inline4', cooling: 'S' }, FULL_THROTTLE, 60)
-    expect(startEngine(broken, standModel).isRunning).toBe(false)
+    expect(startEngine(broken, standModel, statsOf({ block: 'inline4' })).isRunning).toBe(false)
+  })
+
+  it('worn spark plugs crank longer before the engine catches', () => {
+    const start = (plugs: string) =>
+      startEngine(stoppedStand(environment), standModel, statsOf({ block: 'inline4', plugs })).crankingS
+    expect(start('sparkWorn')).toBeGreaterThan(start('sparkNew'))
+  })
+
+  it('the engine idles after cranking', () => {
+    const state = runStand({ block: 'inline4' }, { throttle: 0, dynoLoad: 1 }, 3)
+    expect(state.crankingS).toBe(0)
+    expect(state.rpm).toBeGreaterThan(standModel.starterRpm)
+  })
+
+  it('the V8 burns more fuel and is louder than the Rattler at full throttle', () => {
+    const rattler = runStand({ block: 'single', pistons: 'old', cooling: 'S' }, FULL_THROTTLE, 10)
+    const v8 = runStand({ block: 'v8', cooling: 'L' }, FULL_THROTTLE, 10)
+    expect(v8.fuelLph).toBeGreaterThan(rattler.fuelLph * 5)
+    expect(v8.noiseDb).toBeGreaterThan(rattler.noiseDb)
+  })
+
+  it('a straight pipe is ten decibels louder than a muffler', () => {
+    const quiet = runStand({ block: 'inline4' }, FULL_THROTTLE, 10)
+    const loud = runStand({ block: 'inline4', exhaust: 'straightPipe' }, FULL_THROTTLE, 10)
+    expect(loud.noiseDb - quiet.noiseDb).toBeGreaterThan(9.5)
   })
 
   it('one long step gives the same result as many short ones', () => {
     const stats = statsOf({ block: 'v8', cooling: 'L' })
-    const start = startEngine(stoppedStand(environment), standModel)
+    const start = startEngine(stoppedStand(environment), standModel, stats)
     const once = stepStand(start, FULL_THROTTLE, 1, stats, standModel, environment)
     let many = start
     for (let i = 0; i < 10; i++)

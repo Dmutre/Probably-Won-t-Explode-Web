@@ -224,7 +224,7 @@ h3 {
 
 .gauges {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: 8px;
   margin-top: 12px;
 }
@@ -353,7 +353,7 @@ h3 {
   }
 
   .gauges {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
