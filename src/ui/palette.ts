@@ -23,6 +23,7 @@ export const palette = {
   aluminium: '#b9c0c7',
   castIron: '#4b535b',
   oilFilter: '#f2efe6',
+  gasket: '#b87333',
   oilFilterStripe: '#2f6fd6',
   rubber: '#23262a',
   chrome: '#e3e8ec',

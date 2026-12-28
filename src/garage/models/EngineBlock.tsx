@@ -18,7 +18,7 @@ type BlockProps = {
 /** Crankcase, oil pan, front drive and flywheel housing: the parts every block has. */
 export function EngineBlock({ layout, isDiesel, isXray }: BlockProps) {
   const color = isDiesel ? palette.engineBlockDiesel : palette.engineBlock
-  const { crankcase, bankLengthM, crankY, frontZ, backZ } = layout
+  const { crankcase, bankLengthM, crankY, backZ } = layout
   const height = crankcase.topY - crankcase.bottomY
 
   return (
@@ -53,16 +53,9 @@ export function EngineBlock({ layout, isDiesel, isXray }: BlockProps) {
         <cylinderGeometry args={[crankcase.widthM * 0.62, crankcase.widthM * 0.5, 0.14, 12]} />
         <Metal color={palette.aluminium} metalness={0.5} />
       </mesh>
+      <BellhousingBolts layout={layout} />
       <EngineMounts layout={layout} />
-      <RoundedBox
-        args={[crankcase.widthM * 0.7, 0.36, 0.06]}
-        radius={0.02}
-        smoothness={2}
-        position={[0, crankY + 0.1, frontZ + 0.03]}
-        castShadow
-      >
-        <Metal color={palette.castIron} />
-      </RoundedBox>
+      <TimingCover layout={layout} />
     </group>
   )
 }
@@ -115,6 +108,95 @@ export function Bank({ layout, bank, cam, isDiesel, isXray, coverOnly = false }:
         <XrayMetal color={palette.cylinderHead} isXray={isXray} />
       </RoundedBox>
       <HeadBolts layout={layout} bank={bank} />
+      {!isXray && <BlockCastingDetail layout={layout} bank={bank} />}
+    </group>
+  )
+}
+
+/**
+ * What makes a box read as a cast block: the copper head-gasket line, a rib between every pair of
+ * cylinders, and round core plugs along the side.
+ */
+function BlockCastingDetail({ layout, bank }: { readonly layout: EngineLayout; readonly bank: BankLayout }) {
+  const pitch = layout.bankLengthM / layout.cylinderZs.length
+  const half = bank.widthM / 2
+  const midY = (BANK.barrelBottomY + BANK.deckY) / 2
+  const ribZs = layout.cylinderZs.slice(1).map((z) => z - pitch / 2)
+  return (
+    <>
+      <mesh position={[0, BANK.deckY, 0]}>
+        <boxGeometry args={[bank.widthM * 1.07, 0.012, layout.bankLengthM * 1.01]} />
+        <Metal color={palette.gasket} metalness={0.6} roughness={0.4} />
+      </mesh>
+      {ribZs.flatMap((z) =>
+        [-half, half].map((x) => (
+          <mesh key={`${x}:${z}`} position={[x * 1.02, midY, z]}>
+            <boxGeometry args={[0.02, BANK.deckY - BANK.barrelBottomY - 0.04, 0.03]} />
+            <Metal color={palette.engineBlock} />
+          </mesh>
+        )),
+      )}
+      {layout.cylinderZs.map((z) => (
+        <mesh key={z} position={[-half - 0.006, midY - 0.04, z]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.028, 0.028, 0.012, 10]} />
+          <Metal color={palette.aluminium} metalness={0.7} />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
+/** The tall front cover over the cam drive, with the thermostat housing on top of the head. */
+function TimingCover({ layout }: { readonly layout: EngineLayout }) {
+  const bottomY = layout.crankY - 0.08
+  const topY = layout.headTopY - 0.04
+  const height = topY - bottomY
+  const width = layout.crankcase.widthM * (layout.isV ? 0.75 : 0.6)
+  const z = layout.frontZ + 0.035
+  const boltYs = [bottomY + 0.05, (bottomY + topY) / 2, topY - 0.05]
+  return (
+    <group>
+      <RoundedBox
+        args={[width, height, 0.07]}
+        radius={0.03}
+        smoothness={2}
+        position={[0, bottomY + height / 2, z]}
+        castShadow
+      >
+        <Metal color={palette.castIron} metalness={0.35} />
+      </RoundedBox>
+      {boltYs.flatMap((y) =>
+        [-width / 2 + 0.03, width / 2 - 0.03].map((x) => (
+          <mesh key={`${x}:${y}`} position={[x, y, z + 0.037]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.01, 0.01, 0.012, 6]} />
+            <Metal color={palette.chrome} metalness={0.9} />
+          </mesh>
+        )),
+      )}
+      <mesh position={[0, layout.crankY + 0.5, layout.frontZ + 0.02]} castShadow>
+        <boxGeometry args={[0.09, 0.06, 0.09]} />
+        <Metal color={palette.aluminium} metalness={0.6} />
+      </mesh>
+    </group>
+  )
+}
+
+/** A ring of bolts holding the gearbox bellhousing to the block. */
+function BellhousingBolts({ layout }: { readonly layout: EngineLayout }) {
+  const radius = layout.crankcase.widthM * 0.56
+  const angles = Array.from({ length: 10 }, (_, i) => (i * Math.PI * 2) / 10)
+  return (
+    <group position={[0, layout.crankY, layout.backZ - 0.145]}>
+      {angles.map((a) => (
+        <mesh
+          key={a}
+          position={[Math.cos(a) * radius, Math.sin(a) * radius, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        >
+          <cylinderGeometry args={[0.014, 0.014, 0.02, 6]} />
+          <Metal color={palette.chrome} metalness={0.9} />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -225,6 +307,16 @@ function FrontDrive({ layout }: { readonly layout: EngineLayout }) {
         <cylinderGeometry args={[0.08, 0.08, 0.18, 10]} />
         <Metal color={palette.aluminium} metalness={0.5} />
       </mesh>
+      {[-0.06, -0.02, 0.02, 0.06].map((offset) => (
+        <mesh
+          key={offset}
+          position={[alternator[0] - 0.02, alternator[1], z - 0.12 + offset]}
+          rotation={[Math.PI / 2, 0, 0]}
+        >
+          <cylinderGeometry args={[0.086, 0.086, 0.008, 12]} />
+          <Metal color={palette.castIron} metalness={0.5} />
+        </mesh>
+      ))}
       <Tube
         points={[
           [crank[0] + 0.1, crank[1], z],

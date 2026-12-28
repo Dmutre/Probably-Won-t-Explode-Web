@@ -25,11 +25,21 @@ export function Intake({
           metalness={0.5}
         />
       ))}
+      {layout.intakePorts.flat().map((port) => (
+        <mesh
+          key={`flange:${port[0]}:${port[2]}`}
+          position={add(port, [-Math.sign(port[0] || -1) * 0.008, 0, 0])}
+        >
+          <boxGeometry args={[0.016, 0.08, 0.08]} />
+          <Metal color={palette.aluminium} metalness={0.5} />
+        </mesh>
+      ))}
       <mesh position={plenum} rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.07, 0.07, plenumLength, 10]} />
         <Metal color={palette.aluminium} metalness={0.55} />
       </mesh>
       {fuelSystem === 'carburettor' && <Carburettor at={plenum} />}
+      {fuelSystem === 'carburettor' && <MechanicalFuelPump layout={layout} />}
       {fuelSystem === 'injector' && <InjectionRail layout={layout} />}
       {fuelSystem === 'injectionPump' && <InjectionPump layout={layout} />}
     </group>
@@ -122,6 +132,32 @@ function InjectionPump({ layout }: { readonly layout: EngineLayout }) {
           metalness={0.8}
         />
       ))}
+    </group>
+  )
+}
+
+/** A mechanical fuel pump on the block, driven by the cam, with its line up to the carburettor. */
+function MechanicalFuelPump({ layout }: { readonly layout: EngineLayout }) {
+  const pump: Vec3 = [-(layout.crankcase.widthM / 2 + 0.05), layout.crankY + 0.02, layout.frontZ * 0.55]
+  const carb = add(layout.intakePlenum, [0.07, 0.12, 0])
+  return (
+    <group>
+      <mesh position={pump} rotation={[0, 0, Math.PI / 2]} castShadow>
+        <cylinderGeometry args={[0.045, 0.045, 0.07, 10]} />
+        <Metal color={palette.aluminium} metalness={0.6} />
+      </mesh>
+      <Tube
+        points={[
+          add(pump, [-0.02, 0.04, 0]),
+          add(pump, [-0.06, 0.2, -0.05]),
+          add(carb, [-0.06, 0, 0.05]),
+          carb,
+        ]}
+        radiusM={0.007}
+        color={palette.fuelSystem}
+        metalness={0.3}
+        segments={16}
+      />
     </group>
   )
 }

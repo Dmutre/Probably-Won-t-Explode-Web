@@ -19,7 +19,7 @@ type RadiatorProps = { readonly layout: EngineLayout; readonly cooling: SlotPart
 
 /**
  * A crossflow radiator: an aluminium core of thin fins between two side tanks, a filler cap, a fan shroud
- * facing the engine, hose necks, and its own feet down to the floor.
+ * facing the engine, hose necks, and two brackets that bolt it to the front of the engine.
  */
 export function Radiator({ layout, cooling }: RadiatorProps) {
   const scale = Math.sqrt(gameData.parts.cooling[cooling].capacityKw / REFERENCE_RADIATOR_KW)
@@ -61,7 +61,6 @@ export function Radiator({ layout, cooling }: RadiatorProps) {
           <cylinderGeometry args={[shroudRadius, shroudRadius, 0.08, 18, 1, true]} />
           <meshStandardMaterial color={palette.rubber} flatShading side={DoubleSide} />
         </mesh>
-        <RadiatorFeet width={width} height={height} centerY={center[1]} />
       </group>
       <Tube
         points={[inlet, add(inlet, [0.05, 0.1, -0.12]), thermostat]}
@@ -104,28 +103,5 @@ function CoreFins({ width, height }: { readonly width: number; readonly height: 
       <boxGeometry args={[0.004, height * 0.98, 0.012]} />
       <Metal color={palette.aluminium} metalness={0.7} roughness={0.35} />
     </instancedMesh>
-  )
-}
-
-type FeetProps = { readonly width: number; readonly height: number; readonly centerY: number }
-
-/** Two steel legs from the radiator to the floor: it stands on its own instead of hanging in the air. */
-function RadiatorFeet({ width, height, centerY }: FeetProps) {
-  const legLength = centerY - height / 2
-  return (
-    <>
-      {[-width * 0.35, width * 0.35].map((x) => (
-        <group key={x} position={[x, -height / 2 - legLength / 2, 0]}>
-          <mesh castShadow>
-            <boxGeometry args={[0.035, legLength, 0.035]} />
-            <Metal color={palette.standSteel} />
-          </mesh>
-          <mesh position={[0, -legLength / 2 + 0.01, 0]}>
-            <boxGeometry args={[0.1, 0.02, 0.14]} />
-            <Metal color={palette.standSteel} />
-          </mesh>
-        </group>
-      ))}
-    </>
   )
 }

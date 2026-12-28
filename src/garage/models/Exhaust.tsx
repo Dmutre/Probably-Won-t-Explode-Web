@@ -22,6 +22,12 @@ export function ExhaustManifold({ layout }: { readonly layout: EngineLayout }) {
         return (
           <group key={layout.banks[bankIndex]?.angleRad ?? bankIndex}>
             {ports.map((port) => (
+              <mesh key={`flange:${port[2]}`} position={add(port, [outward * 0.008, 0, 0])}>
+                <boxGeometry args={[0.016, 0.09, 0.09]} />
+                <Metal color={palette.castIron} metalness={0.5} />
+              </mesh>
+            ))}
+            {ports.map((port) => (
               <GlowingTube
                 key={port[2]}
                 points={[

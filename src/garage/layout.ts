@@ -53,6 +53,10 @@ export type EngineLayout = {
   readonly tailpipeEnd: Vec3
   readonly intakePlenum: Vec3
   readonly radiatorCenter: Vec3
+  /** Ignition distributor: back of the head on the intake side, or the back of the valley on a V. */
+  readonly distributor: Vec3
+  /** Top of the timing cover at the front, up to the cam. */
+  readonly headTopY: number
   readonly sockets: Readonly<Record<EngineSlot, Vec3>>
 }
 
@@ -115,6 +119,10 @@ export function engineLayout(block: BlockSpec): EngineLayout {
     tailpipeEnd,
     intakePlenum,
     radiatorCenter,
+    distributor: isV
+      ? [0, headTopY + 0.02, backZ + 0.02]
+      : [-(widthM / 2) + 0.02, crankY + BANK.coverTopY + 0.02, backZ + 0.02],
+    headTopY,
     sockets: {
       pistons: [0, crankY + (isV ? 0.2 : BANK.pistonRestY), 0],
       cam: [0, headTopY - 0.03, 0],

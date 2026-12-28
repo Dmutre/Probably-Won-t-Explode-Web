@@ -69,7 +69,6 @@ export function ModulePanel() {
           {t('ui.exploded')}
         </button>
       </div>
-      <p className="muted hint">{t('ui.hint')}</p>
     </nav>
   )
 }

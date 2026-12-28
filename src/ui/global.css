@@ -83,16 +83,14 @@ h3 {
 .sidebar {
   top: 16px;
   left: 16px;
-  width: 290px;
-  max-height: calc(100% - 250px);
-  overflow-y: auto;
+  width: 300px;
   display: grid;
-  gap: 14px;
+  gap: 10px;
 }
 
 .sidebar-section + .sidebar-section {
   border-top: 1px solid rgb(255 255 255 / 0.08);
-  padding-top: 12px;
+  padding-top: 10px;
 }
 
 .topbar-row {
@@ -107,14 +105,15 @@ h3 {
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 10px;
+  gap: 5px;
+  margin: 8px 0 0;
 }
 
 .chip {
   background: rgb(255 255 255 / 0.08);
   color: var(--text);
-  padding: 6px 10px;
+  padding: 5px 9px;
+  font-size: 13px;
 }
 
 .chip.active {
@@ -392,12 +391,11 @@ h3 {
 .module {
   width: 100%;
   display: grid;
-  grid-template-columns: 10px 1fr;
-  grid-template-rows: auto auto;
+  grid-template-columns: 10px auto 1fr;
   column-gap: 8px;
   align-items: center;
   text-align: left;
-  padding: 6px 8px;
+  padding: 4px 8px;
   background: transparent;
   color: var(--text);
 }
@@ -412,7 +410,6 @@ h3 {
 }
 
 .module-dot {
-  grid-row: span 2;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -426,6 +423,10 @@ h3 {
 .module-part {
   font-size: 12px;
   color: var(--textMuted);
+  text-align: right;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .module-part.empty {
