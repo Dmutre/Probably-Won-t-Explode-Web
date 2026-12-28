@@ -11,6 +11,8 @@ const CRANK_THROW_M = 0.07
 const ROD_LENGTH_M = 0.19
 const PISTON_HEIGHT_M = 0.09
 const CAM_Y_M = BANK.deckY + 0.08
+/** A pushrod V8 carries one camshaft in the block, in the V between the banks, above the crank. */
+const CAM_IN_BLOCK_Y_M = 0.3
 /** The camshaft turns once for every two crank turns (four-stroke). */
 const CAM_SPEED_SHARE = 0.5
 
@@ -65,9 +67,14 @@ export function Internals({ layout, pistons }: InternalsProps) {
             layout.cylinderZs.map((z, i) => (
               <PistonAndRod key={z} z={z} bank={bank} phase={phases[i] ?? 0} pistons={pistons} />
             ))}
-          <Camshaft layout={layout} phases={phases} />
+          {!layout.isV && <Camshaft layout={layout} phases={phases} heightM={CAM_Y_M} />}
         </group>
       ))}
+      {layout.isV && (
+        <group position={[0, layout.crankY, 0]}>
+          <Camshaft layout={layout} phases={phases} heightM={CAM_IN_BLOCK_Y_M} />
+        </group>
+      )}
     </group>
   )
 }
@@ -157,14 +164,23 @@ function Crankshaft({
   )
 }
 
-/** One camshaft per head, a lobe per cylinder, turning at half crank speed. */
-function Camshaft({ layout, phases }: { readonly layout: EngineLayout; readonly phases: readonly number[] }) {
+type CamshaftProps = {
+  readonly layout: EngineLayout
+  readonly phases: readonly number[]
+  readonly heightM: number
+}
+
+/**
+ * The camshaft, a lobe per cylinder, turning at half crank speed: in the head of an overhead-cam inline
+ * engine, in the block valley of a pushrod V8.
+ */
+function Camshaft({ layout, phases, heightM }: CamshaftProps) {
   const cam = useRef<Group>(null)
   useFrame(() => {
     if (cam.current) cam.current.rotation.z = -engineMotion.crankAngleRad * CAM_SPEED_SHARE
   })
   return (
-    <group ref={cam} position={[0, CAM_Y_M, 0]}>
+    <group ref={cam} position={[0, heightM, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[0.016, 0.016, layout.bankLengthM * 0.95, 8]} />
         <Metal color={palette.cam} metalness={0.7} />

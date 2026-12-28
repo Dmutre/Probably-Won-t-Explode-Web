@@ -2,6 +2,15 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (realism pass)
+
+- **Engines follow real layouts.** The inline engines are overhead-cam (camshaft in the head, plugs down the middle of the head); the V8 is a classic pushrod engine (one camshaft in the block valley, plugs in the outer side of each head, distributor at the back of the valley).
+- **Ignition matches the cylinder count.** Multi-cylinder petrol engines have a distributor and coil; the single-cylinder Rattler has only a coil wired straight to its one plug; diesels have glow plugs and no spark at all.
+- **The mechanical fuel pump only comes with the carburettor**; injection uses an electric pump in the tank (not modelled).
+- **Known liberties:** on a real test stand the radiator sits on its own frame (here it is bolted to the engine front, as asked); the turbo has no oil lines or wastegate yet.
+- **Cast parts are extruded profiles** (`src/garage/models/castings.ts`): bulging crankcase, tapered oil pan, domed valve covers, a timing cover wrapping the pulleys, and cylinder water jackets bulging from the block.
+- **The garage is closed by inward-facing planes** on the front and right, so an orbiting camera outside the room still sees in.
+
 ## 2026-12-28 (module list, internals, starter)
 
 - **One sidebar instead of separate panels:** title and sound/language, block choice, the list of engine modules (colour dot, slot, installed part) and two view modes. Clicking a module flies the camera there and opens the picker, so hidden parts like the pistons are always reachable.

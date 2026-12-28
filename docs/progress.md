@@ -28,7 +28,10 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 ## Known issues
 
-- Models: fourth pass done (gasket line, block ribs and core plugs, tall timing cover, thermostat housing, distributor with leads, port flanges, mechanical fuel pump, alternator fins, bellhousing bolts; radiator bolted to the engine front). Still missing: stickers, garage dressing.
+- Scene is 30–40k triangles (budget 200k); the engine alone is above its 15k budget estimate. Check on a weak laptop in stage 2.
+- Turbo has no oil lines or wastegate.
+
+- Models: fifth pass done (cast curves, realism fixes, detailed garage). Before that: fourth pass (gasket line, block ribs and core plugs, tall timing cover, thermostat housing, distributor with leads, port flanges, mechanical fuel pump, alternator fins, bellhousing bolts; radiator bolted to the engine front). Still missing: stickers, garage dressing.
 - Part changes show their exact effect on every option, not only on hover.
 - Moving parts to a bigger block keeps a small radiator (e.g. V8 with radiator S starts at reliability 0). Intended as a lesson, but check it in playtests.
 

@@ -34,9 +34,19 @@ export function StandScene() {
       <SimulationTicker />
       <EngineAudio />
       <CameraRig />
+      {import.meta.env.DEV && <RenderInfo />}
       <OrbitControls makeDefault minDistance={0.8} maxDistance={6} maxPolarAngle={Math.PI / 2.1} />
     </>
   )
+}
+
+/** Dev only: exposes the renderer's per-frame counts (triangles, draw calls) for budget checks. */
+function RenderInfo() {
+  const gl = useThree((state) => state.gl)
+  useEffect(() => {
+    Object.assign(window, { renderInfo: gl.info })
+  }, [gl])
+  return null
 }
 
 function SimulationTicker() {

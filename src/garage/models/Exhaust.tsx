@@ -8,6 +8,7 @@ import { engineMotion } from '../motion'
 import { add, Metal, Tube } from './primitives'
 
 const RUNNER_RADIUS_M = 0.032
+const MUFFLER_LENGTH_M = 0.46
 const HOT = new Color(palette.exhaustHot)
 
 /** Runners from every exhaust port into a collector per bank, then to the merge point behind the engine. */
@@ -89,13 +90,21 @@ export function Tailpipe({
   const mid: Vec3 = [start[0], (start[1] + end[1]) / 2, (start[2] + end[2]) / 2]
   const isStraight = exhaust === 'straightPipe'
   const mufflerCenter: Vec3 = [end[0], end[1] + 0.05, (mid[2] + end[2]) / 2 + 0.05]
+  // The pipe levels out before the muffler so it enters the muffler's front end, not its top.
+  const mufflerInlet: Vec3 = [end[0], mufflerCenter[1], mufflerCenter[2] + MUFFLER_LENGTH_M / 2 + 0.08]
+  const path: readonly Vec3[] = isStraight
+    ? [start, add(start, [0, -0.1, -0.12]), mid, end]
+    : [
+        start,
+        add(start, [0, -0.1, -0.12]),
+        [mid[0], mufflerCenter[1] + 0.06, mid[2]],
+        mufflerInlet,
+        mufflerCenter,
+      ]
 
   return (
     <group>
-      <GlowingTube
-        points={[start, add(start, [0, -0.1, -0.12]), mid, end]}
-        radiusM={RUNNER_RADIUS_M * 1.25}
-      />
+      <GlowingTube points={path} radiusM={RUNNER_RADIUS_M * 1.25} />
       {isStraight ? (
         <mesh position={end} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.06, 0.045, 0.16, 10]} />
@@ -103,7 +112,7 @@ export function Tailpipe({
         </mesh>
       ) : (
         <mesh position={mufflerCenter} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.75]} castShadow>
-          <cylinderGeometry args={[0.13, 0.13, 0.46, 12]} />
+          <cylinderGeometry args={[0.13, 0.13, MUFFLER_LENGTH_M, 12]} />
           <Metal color={palette.exhaust} metalness={0.4} />
         </mesh>
       )}

@@ -35,6 +35,8 @@ export type BankLayout = {
   readonly widthM: number
 }
 
+export type PlugSeat = { readonly position: Vec3; readonly tiltRad: number }
+
 export type EngineLayout = {
   readonly banks: readonly BankLayout[]
   readonly cylinderZs: readonly number[]
@@ -47,7 +49,8 @@ export type EngineLayout = {
   /** Per bank, per cylinder. */
   readonly exhaustPorts: readonly (readonly Vec3[])[]
   readonly intakePorts: readonly (readonly Vec3[])[]
-  readonly plugTops: readonly Vec3[]
+  /** Spark or glow plug seats with the plug's tilt about z (0 = straight up). */
+  readonly plugs: readonly PlugSeat[]
   /** Where the exhaust of all banks meets behind the engine; the turbo sits here. */
   readonly exhaustMerge: Vec3
   readonly tailpipeEnd: Vec3
@@ -58,6 +61,16 @@ export type EngineLayout = {
   /** Top of the timing cover at the front, up to the cam. */
   readonly headTopY: number
   readonly sockets: Readonly<Record<EngineSlot, Vec3>>
+}
+
+/** Tilt about z that points a plug outwards and up from the side of a V bank. */
+function outwardTilt(bank: BankLayout): number {
+  const localX = 0.6 * bank.mirror
+  const localY = 0.8
+  const dx = localX * Math.cos(bank.angleRad) - localY * Math.sin(bank.angleRad)
+  const dy = localX * Math.sin(bank.angleRad) + localY * Math.cos(bank.angleRad)
+  // A y-up axis turned by t about z points at (−sin t, cos t).
+  return Math.atan2(-dx, dy)
 }
 
 /** Bank-local point to engine space. */
@@ -90,7 +103,19 @@ export function engineLayout(block: BlockSpec): EngineLayout {
 
   const exhaustPorts = banks.map((bank) => cylinderZs.map((z) => at(bank, [widthM / 2, BANK.portY, z])))
   const intakePorts = banks.map((bank) => cylinderZs.map((z) => at(bank, [-widthM / 2, BANK.portY, z])))
-  const plugTops = banks.flatMap((bank) => cylinderZs.map((z) => at(bank, [0, BANK.plugTopY, z])))
+  // Inline overhead-cam heads take the plugs straight down the middle. A classic pushrod V8 has them in
+  // the outer side of each head, above and between the exhaust ports, leaning outwards.
+  const plugs: PlugSeat[] = isV
+    ? banks.flatMap((bank) =>
+        cylinderZs.map((z) => ({
+          position: at(bank, [widthM / 2 + 0.03, BANK.headTopY - 0.02, z + CYLINDER_PITCH_M * 0.25]),
+          tiltRad: outwardTilt(bank),
+        })),
+      )
+    : cylinderZs.map((z) => ({
+        position: at(banks[0] ?? { angleRad: 0, mirror: 1, widthM }, [0, BANK.plugTopY, z]),
+        tiltRad: 0,
+      }))
 
   const headTopY = Math.max(...banks.map((bank) => at(bank, [0, BANK.coverTopY, 0])[1]))
   const intakePlenum: Vec3 = isV
@@ -114,7 +139,7 @@ export function engineLayout(block: BlockSpec): EngineLayout {
     isV,
     exhaustPorts,
     intakePorts,
-    plugTops,
+    plugs,
     exhaustMerge,
     tailpipeEnd,
     intakePlenum,
@@ -126,7 +151,7 @@ export function engineLayout(block: BlockSpec): EngineLayout {
     sockets: {
       pistons: [0, crankY + (isV ? 0.2 : BANK.pistonRestY), 0],
       cam: [0, headTopY - 0.03, 0],
-      plugs: plugTops[plugTops.length - 1] ?? [0, headTopY, 0],
+      plugs: plugs[plugs.length - 1]?.position ?? [0, headTopY, 0],
       fuelSystem: intakePlenum,
       boost: exhaustMerge,
       exhaust: [tailpipeEnd[0], 0.32, backZ - 0.75],

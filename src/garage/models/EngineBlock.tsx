@@ -1,14 +1,16 @@
 import { RoundedBox } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import type { SlotPartId } from '../../sim'
 import { palette } from '../../ui/palette'
 import { BANK, type BankLayout, type EngineLayout } from '../layout'
 import { engineMotion } from '../motion'
+import { crankcaseGeometry, oilPanGeometry, timingCoverGeometry, valveCoverGeometry } from './castings'
 import { Metal, Tube } from './primitives'
 
 // Flywheel housing behind the block: a short cone, wide at the block and narrower at the back.
+const OIL_PAN_DEPTH_M = 0.11
 const HOUSING_OFFSET_M = 0.07
 const HOUSING_LENGTH_M = 0.14
 const HOUSING_FRONT_RADIUS_SHARE = 0.62
@@ -26,29 +28,25 @@ export function EngineBlock({ layout, isDiesel, isXray }: BlockProps) {
   const color = isDiesel ? palette.engineBlockDiesel : palette.engineBlock
   const { crankcase, bankLengthM, crankY, backZ } = layout
   const height = crankcase.topY - crankcase.bottomY
+  const crankcaseShape = useMemo(
+    () => crankcaseGeometry(crankcase.widthM, height, bankLengthM),
+    [crankcase.widthM, height, bankLengthM],
+  )
+  const oilPanShape = useMemo(
+    () => oilPanGeometry(crankcase.widthM * 0.86, OIL_PAN_DEPTH_M, bankLengthM * 0.9),
+    [crankcase.widthM, bankLengthM],
+  )
 
   return (
     <group>
-      <RoundedBox
-        args={[crankcase.widthM, height, bankLengthM]}
-        radius={0.035}
-        smoothness={2}
-        position={[0, crankcase.bottomY + height / 2, 0]}
-        castShadow
-      >
+      <mesh geometry={crankcaseShape} position={[0, crankcase.bottomY, 0]} castShadow>
         <XrayMetal color={color} isXray={isXray} />
-      </RoundedBox>
-      {/* Oil pan: narrower and a little deeper at the back, like a real sump, with its drain plug. */}
-      <RoundedBox
-        args={[crankcase.widthM * 0.8, 0.1, bankLengthM * 0.9]}
-        radius={0.025}
-        smoothness={2}
-        position={[0, crankcase.bottomY - 0.05, -0.03]}
-        castShadow
-      >
+      </mesh>
+      {/* Oil pan: narrower at the bottom with rounded corners, like a real sump, with its drain plug. */}
+      <mesh geometry={oilPanShape} position={[0, crankcase.bottomY, -0.02]} castShadow>
         <Metal color={palette.castIron} />
-      </RoundedBox>
-      <mesh position={[0, crankcase.bottomY - 0.1, -bankLengthM * 0.3]}>
+      </mesh>
+      <mesh position={[0, crankcase.bottomY - OIL_PAN_DEPTH_M, -bankLengthM * 0.3]}>
         <cylinderGeometry args={[0.02, 0.02, 0.02, 6]} />
         <Metal color={palette.chrome} metalness={0.9} />
       </mesh>
@@ -105,9 +103,19 @@ export function Bank({ layout, bank, cam, isDiesel, isXray, coverOnly = false }:
 
   return (
     <group {...transform}>
+      <mesh position={[0, BANK.barrelBottomY + barrelHeight / 2, 0]} castShadow>
+        <boxGeometry args={[bank.widthM * 0.9, barrelHeight, layout.bankLengthM * 0.98]} />
+        <XrayMetal color={color} isXray={isXray} />
+      </mesh>
+      {/* Each cylinder's water jacket bulges out of the block side: the scalloped look of a real casting. */}
       {layout.cylinderZs.map((z) => (
-        <mesh key={z} position={[0, BANK.barrelBottomY + barrelHeight / 2, z]} castShadow>
-          <boxGeometry args={[bank.widthM, barrelHeight, pitch * 0.94]} />
+        <mesh
+          key={z}
+          position={[0, BANK.barrelBottomY + barrelHeight / 2, z]}
+          scale={[1, 1, pitch / bank.widthM]}
+          castShadow
+        >
+          <cylinderGeometry args={[bank.widthM / 2, bank.widthM / 2, barrelHeight, 16]} />
           <XrayMetal color={color} isXray={isXray} />
         </mesh>
       ))}
@@ -159,33 +167,35 @@ function BlockCastingDetail({ layout, bank }: { readonly layout: EngineLayout; r
   )
 }
 
-/** The tall front cover over the cam drive, with the thermostat housing on top of the head. */
+/** The front cover wrapping the crank pulley and the cam drive, with the thermostat housing above. */
 function TimingCover({ layout }: { readonly layout: EngineLayout }) {
-  const bottomY = layout.crankY - 0.08
-  const topY = layout.headTopY - 0.04
-  const height = topY - bottomY
-  const width = layout.crankcase.widthM * (layout.isV ? 0.75 : 0.6)
+  const height = layout.headTopY - 0.07 - layout.crankY
+  const bottomRadius = layout.crankcase.widthM * (layout.isV ? 0.3 : 0.32)
+  const topRadius = layout.crankcase.widthM * (layout.isV ? 0.34 : 0.22)
   const z = layout.frontZ + 0.035
-  const boltYs = [bottomY + 0.05, (bottomY + topY) / 2, topY - 0.05]
+  const coverShape = useMemo(
+    () => timingCoverGeometry(bottomRadius, topRadius, height, 0.05),
+    [bottomRadius, topRadius, height],
+  )
+  const bolts: readonly (readonly [number, number])[] = [
+    [-bottomRadius * 0.8, -bottomRadius * 0.4],
+    [bottomRadius * 0.8, -bottomRadius * 0.4],
+    [-topRadius * 0.85, height],
+    [topRadius * 0.85, height],
+    [-(bottomRadius + topRadius) * 0.48, height * 0.5],
+    [(bottomRadius + topRadius) * 0.48, height * 0.5],
+  ]
   return (
     <group>
-      <RoundedBox
-        args={[width, height, 0.07]}
-        radius={0.03}
-        smoothness={2}
-        position={[0, bottomY + height / 2, z]}
-        castShadow
-      >
+      <mesh geometry={coverShape} position={[0, layout.crankY, z]} castShadow>
         <Metal color={palette.castIron} metalness={0.35} />
-      </RoundedBox>
-      {boltYs.flatMap((y) =>
-        [-width / 2 + 0.03, width / 2 - 0.03].map((x) => (
-          <mesh key={`${x}:${y}`} position={[x, y, z + 0.037]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.01, 0.01, 0.012, 6]} />
-            <Metal color={palette.chrome} metalness={0.9} />
-          </mesh>
-        )),
-      )}
+      </mesh>
+      {bolts.map(([x, y]) => (
+        <mesh key={`${x}:${y}`} position={[x, layout.crankY + y, z + 0.04]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.01, 0.01, 0.012, 6]} />
+          <Metal color={palette.chrome} metalness={0.9} />
+        </mesh>
+      ))}
       <mesh position={[0, layout.crankY + 0.5, layout.frontZ + 0.02]} castShadow>
         <boxGeometry args={[0.09, 0.06, 0.09]} />
         <Metal color={palette.aluminium} metalness={0.6} />
@@ -232,17 +242,16 @@ type ValveCoverProps = {
 
 function ValveCover({ layout, bank, cam, isXray }: ValveCoverProps) {
   const height = BANK.coverTopY - BANK.headTopY
+  const coverShape = useMemo(
+    () => valveCoverGeometry(bank.widthM * 0.84, height, layout.bankLengthM * 0.94),
+    [bank.widthM, height, layout.bankLengthM],
+  )
   const ribs = cam === 'sport' ? [-0.1, -0.05, 0, 0.05, 0.1] : [0]
   return (
     <group position={[0, BANK.headTopY + height / 2, 0]}>
-      <RoundedBox
-        args={[bank.widthM * 0.82, height, layout.bankLengthM * 0.96]}
-        radius={0.03}
-        smoothness={3}
-        castShadow
-      >
+      <mesh geometry={coverShape} position={[0, -height / 2, 0]} castShadow>
         <XrayMetal color={CAM_COLORS[cam]} isXray={isXray} />
-      </RoundedBox>
+      </mesh>
       {ribs.map((x) => (
         <mesh key={x} position={[x * bank.widthM * 2.5, height / 2 + 0.01, 0]}>
           <boxGeometry args={[0.02, 0.02, layout.bankLengthM * 0.8]} />
