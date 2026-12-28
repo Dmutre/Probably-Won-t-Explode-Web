@@ -45,6 +45,17 @@ function SimulationTicker() {
   return null
 }
 
+/**
+ * Looks at a socket from its own side of the engine, a little above and to the front, never from
+ * straight overhead.
+ */
+function sideView(x: number, z: number): Vector3 {
+  const horizontal = new Vector3(x, 0, z)
+  if (horizontal.lengthSq() < 1e-4) horizontal.set(1, 0, 1)
+  horizontal.normalize()
+  return new Vector3(horizontal.x + 0.3, 0.55, horizontal.z + 0.4).normalize()
+}
+
 /** The part of OrbitControls the rig moves. */
 type Orbit = { readonly target: Vector3; readonly update: () => void }
 
@@ -61,13 +72,7 @@ function CameraRig() {
     const [x, y, z] = layout.sockets[selectedSlot]
     const target = new Vector3(x, y, z)
     // Pistons are seen through the side of the block; everything else from outside its own socket.
-    const outward =
-      selectedSlot === 'pistons'
-        ? PISTON_VIEW
-        : new Vector3(x, 0.5, z)
-            .normalize()
-            .add(new Vector3(0.35, 0.45, 0.35))
-            .normalize()
+    const outward = selectedSlot === 'pistons' ? PISTON_VIEW : sideView(x, z)
     const distanceM = FOCUS_DISTANCE_M + layout.bankLengthM * 0.8
     return { target, position: target.clone().addScaledVector(outward, distanceM) }
   }, [selectedSlot, block])

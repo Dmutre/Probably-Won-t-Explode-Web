@@ -117,7 +117,7 @@ for (const viewport of viewports) {
 
     for (const scenario of scenarios) {
       // Scenario functions run in the page, so their inputs travel as an argument, not a closure.
-      await page.evaluate(({ code, arg }) => (0, eval)(`(${code})`)(window.standStore, arg), {
+      await page.evaluate(({ code, arg }) => new Function(`return (${code})`)()(window.standStore, arg), {
         code: scenario.run.toString(),
         arg: scenario.arg,
       })

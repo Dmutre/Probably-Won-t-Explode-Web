@@ -156,6 +156,7 @@ h3 {
 }
 
 .option {
+  box-sizing: border-box;
   width: 100%;
   text-align: left;
   display: grid;
@@ -168,10 +169,6 @@ h3 {
 
 .option:hover:not(:disabled) {
   border-color: var(--socketHover);
-}
-
-.option {
-  box-sizing: border-box;
 }
 
 .option.installed {
