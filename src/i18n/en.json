@@ -41,5 +41,9 @@
   "part.exhaust.muffler.name": "Muffler",
   "part.exhaust.muffler.desc": "Quiet. The hens keep laying.",
   "part.exhaust.straightPipe.name": "Straight pipe",
-  "part.exhaust.straightPipe.desc": "A little more power. Neighbours will remember you."
+  "part.exhaust.straightPipe.desc": "A little more power. Neighbours will remember you.",
+  "failure.overheat.hint": "Radiator too small",
+  "failure.overpressure.hint": "These pistons can't take that boost",
+  "failure.overrev.hint": "These pistons aren't made for those rpm",
+  "failure.misfire.hint": "Change the spark plugs"
 }

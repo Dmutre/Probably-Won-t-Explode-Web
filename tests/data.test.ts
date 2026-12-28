@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { gameData } from '../src/data'
 import en from '../src/i18n/en.json'
 import uk from '../src/i18n/uk.json'
-import { fitsBlock } from '../src/sim'
+import { FAILURE_CAUSES, fitsBlock } from '../src/sim'
 
 const FUELS = ['petrol', 'diesel']
 const allParts = Object.values(gameData.parts).flatMap((slot) => Object.values(slot))
@@ -22,6 +22,13 @@ describe('game data', () => {
         expect(en, key).toHaveProperty([key])
         expect(uk, key).toHaveProperty([key])
       }
+    }
+  })
+
+  it('every failure cause has a hint in English and Ukrainian', () => {
+    for (const cause of FAILURE_CAUSES) {
+      expect(en).toHaveProperty([`failure.${cause}.hint`])
+      expect(uk).toHaveProperty([`failure.${cause}.hint`])
     }
   })
 

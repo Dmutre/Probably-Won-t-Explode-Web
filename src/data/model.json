@@ -15,5 +15,27 @@
   "environment": {
     "airTempC": 20,
     "altitudeM": 0
+  },
+  "stand": {
+    "idleRpm": 800,
+    "idleThrottleMax": 0.3,
+    "idleGovernorGain": 3,
+    "frictionNmPerLitrePerKrpm": 1.5,
+    "radiatorRatedTempC": 110,
+    "warningTempC": 110,
+    "boilTempC": 125,
+    "thermalTimeScale": 10,
+    "overpressureStressPerS": 1.5,
+    "overrevShareOfRedline": 0.98,
+    "overrevStressPerS": 0.15,
+    "misfireThrottleShare": 0.5,
+    "misfireStressPerS": 0.05,
+    "misfireEveryCyclesAtIdle": 12,
+    "misfireEveryCyclesAtFullThrottle": 4,
+    "stressRecoveryPerS": 0.1,
+    "warningStress": 0.3,
+    "powerLossStress": 0.6,
+    "powerLossTorqueShare": 0.8,
+    "maxStepS": 0.005
   }
 }

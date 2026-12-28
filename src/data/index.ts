@@ -1,4 +1,12 @@
-import type { BlockId, BlockSpec, EngineModel, Environment, GameData, PartCatalog } from '../sim/types'
+import type {
+  BlockId,
+  BlockSpec,
+  EngineModel,
+  Environment,
+  GameData,
+  PartCatalog,
+  StandModel,
+} from '../sim/types'
 import blocksJson from './blocks.json'
 import modelJson from './model.json'
 import partsJson from './parts.json'
@@ -9,5 +17,6 @@ export const gameData: GameData = {
   blocks: blocksJson as Readonly<Record<BlockId, BlockSpec>>,
   parts: partsJson as PartCatalog,
   engineModel: modelJson.engineModel satisfies EngineModel,
+  standModel: modelJson.stand satisfies StandModel,
   environment: modelJson.environment satisfies Environment,
 }

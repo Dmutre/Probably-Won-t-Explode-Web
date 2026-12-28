@@ -1,7 +1,7 @@
 # Progress
 
-**Current stage:** 1, test stand. Engine simulation matches the reference model.
-**Next step:** task 1.5 in `docs/stages/stage-1.md` (stand simulation).
+**Current stage:** 1, test stand. Engine and stand simulation done and tested; no 3D or UI yet.
+**Next step:** task 1.6 in `docs/stages/stage-1.md` (3D stand).
 
 ## Stage 1
 
@@ -12,7 +12,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - [x] 1.2 `src/sim`: torque, power, heat, load, reliability
 - [x] 1.3 Tests: results match `tests/fixtures/balance.json`
 - [x] 1.4 Spark plugs, fuel system, exhaust: pick numbers, add them to `balance.py` and `src/sim`
-- [ ] 1.5 Stand simulation: throttle, rpm, temperature over time, failure with a cause
+- [x] 1.5 Stand simulation: throttle, rpm, temperature over time, failure with a cause
 - [ ] 1.6 3D stand: block, highlighted sockets, camera zoom, part picker
 - [ ] 1.7 Running the engine: throttle slider, gauges, torque and power graph
 - [ ] 1.8 Explosion with a clear cause

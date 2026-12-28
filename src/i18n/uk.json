@@ -41,5 +41,9 @@
   "part.exhaust.muffler.name": "Глушник",
   "part.exhaust.muffler.desc": "Тихо. Кури несуться.",
   "part.exhaust.straightPipe.name": "Прямоток",
-  "part.exhaust.straightPipe.desc": "Трохи більше сили. Сусіди вас запам'ятають."
+  "part.exhaust.straightPipe.desc": "Трохи більше сили. Сусіди вас запам'ятають.",
+  "failure.overheat.hint": "Замалий радіатор",
+  "failure.overpressure.hint": "Поршні не тримають такий наддув",
+  "failure.overrev.hint": "Поршнева не для таких обертів",
+  "failure.misfire.hint": "Поміняй свічки"
 }

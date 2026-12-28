@@ -47,6 +47,9 @@ SIMPLIFICATIONS = """
 - All braking energy goes into the brakes (no engine braking, no air drag while braking).
 - Brakes are one lumped thermal mass that cools by Newton's law of cooling.
 - Plugs, fuel system and exhaust scale BMEP by a constant factor at every rpm.
+- Test stand (src/sim/stand.ts, not modelled here): the coolant takes as much heat as the shaft delivers;
+  cylinder pressure scales with throttle; the dyno is a water brake (torque ∝ ω²); the thermal cycle runs
+  10× faster so a test takes seconds; the torque cut at the redline is the rev limiter.
 - Brake fade is linear between the fade and failure temperatures, down to 40% friction.
 """
 

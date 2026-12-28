@@ -7,6 +7,8 @@ Add new decisions at the top: what was decided, why, date. Never delete old ones
 - **Ids for the remaining engine slots.** Plugs: `sparkWorn`, `sparkNew`, `glowWorn`, `glowNew`. Fuel system: `carburettor`, `injector`, `injectionPump`. Exhaust: `muffler`, `straightPipe`. A part's `fuels` list says which blocks take it (absent = any).
 - **Model constants live in `src/data/model.json`**, physical constants (7.96 N·m per bar·L, 9549) in `src/sim/constants.ts` with their derivation.
 - **Plugs, fuel system and exhaust scale BMEP.** Worn plugs ×0.95, injector ×1.04 (consumption ×0.9), straight pipe ×1.03 (+10 dB). They are physical efficiencies, not bonuses, and are in `balance.py` too. Fuel consumption is stored but not used until fuel exists in stage 3.
+- **Stand physics.** Rpm from I·dω/dt = T_engine − T_dyno − T_friction; the dyno is a water brake (∝ ω²) sized so full throttle settles at peak-power rpm; coolant warms from combustion heat and cools by Newton's law (radiator sheds its rated kW at 110 °C, warning at 110 °C, boils at 125 °C); thermal cycle 10× faster. The torque cut at the redline is the rev limiter, so overrev means bouncing off it with the dyno unloaded.
+- **Stand failures escalate through stress meters (0–1).** Warning at 0.3, power loss at 0.6 (torque ×0.8, heat unchanged), broken part at 1. Easing off lets stress recover. Overheat uses coolant temperature directly. Misfires are counted from combustion cycles, so they stay deterministic.
 - **Placeholder prices** in `parts.json`; tuned in stage 3.
 
 ## 2026-12-28 (wheels, brakes, physics)

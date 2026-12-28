@@ -45,9 +45,10 @@ export function engineStats(build: EngineBuild, data: GameData, _environment: En
     falloffAbovePeak: model.falloffAbovePeak,
   }
 
-  const peakPowerKw = peakPower(curve, model.powerSampleStartRpm, model.powerSampleStepRpm)
+  const peakPower = findPeakPower(curve, model.powerSampleStartRpm, model.powerSampleStepRpm)
+  const coolingCapacityKw = parts.cooling[build.cooling].capacityKw
   const load = bmepBar / pressureLimitBar
-  const heat = peakPowerKw / parts.cooling[build.cooling].capacityKw
+  const heat = peakPower.powerKw / coolingCapacityKw
   const loadPenalty = Math.max(0, load - model.loadSafeShare) * model.loadPenaltyPerUnit
   const heatPenalty = Math.max(0, heat - model.heatSafeShare) * model.heatPenaltyPerUnit
 
@@ -56,25 +57,32 @@ export function engineStats(build: EngineBuild, data: GameData, _environment: En
     fuel: block.fuel,
     bmepBar,
     peakTorqueNm: curve.peakTorqueNm,
-    peakPowerKw,
+    peakPowerKw: peakPower.powerKw,
+    peakPowerRpm: peakPower.rpm,
     peakRpm,
     redlineRpm,
     load,
     heat,
     reliability: clamp(100 - loadPenalty - heatPenalty, 0, 100),
     curve,
+    displacementL: block.displacementL,
+    coolingCapacityKw,
+    hasWornPlugs: parts.plugs[build.plugs].isWorn,
+    inertiaKgM2: block.inertiaKgM2,
+    thermalMassKjPerK: block.thermalMassKjPerK,
   }
 }
 
 // Sampled like balance.py (up to, not including, the whole-rpm redline) so the numbers match exactly.
-function peakPower(curve: TorqueCurve, startRpm: number, stepRpm: number): number {
-  let bestKw = 0
+function findPeakPower(curve: TorqueCurve, startRpm: number, stepRpm: number) {
+  let best = { powerKw: 0, rpm: startRpm }
   for (let rpm = startRpm; rpm < Math.trunc(curve.redlineRpm); rpm += stepRpm) {
-    bestKw = Math.max(bestKw, powerKwAt(curve, rpm))
+    const powerKw = powerKwAt(curve, rpm)
+    if (powerKw > best.powerKw) best = { powerKw, rpm }
   }
-  return bestKw
+  return best
 }
 
-function clamp(value: number, min: number, max: number): number {
+export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }

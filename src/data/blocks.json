@@ -7,7 +7,9 @@
     "massKg": 45,
     "maxRpm": 5000,
     "baseBmepBar": 8.5,
-    "peakTorqueRpm": 3000
+    "peakTorqueRpm": 3000,
+    "inertiaKgM2": 0.05,
+    "thermalMassKjPerK": 30
   },
   "inline4": {
     "fuel": "petrol",
@@ -17,7 +19,9 @@
     "massKg": 115,
     "maxRpm": 6500,
     "baseBmepBar": 9.5,
-    "peakTorqueRpm": 3800
+    "peakTorqueRpm": 3800,
+    "inertiaKgM2": 0.12,
+    "thermalMassKjPerK": 80
   },
   "diesel4": {
     "fuel": "diesel",
@@ -27,7 +31,9 @@
     "massKg": 190,
     "maxRpm": 4500,
     "baseBmepBar": 8.0,
-    "peakTorqueRpm": 2000
+    "peakTorqueRpm": 2000,
+    "inertiaKgM2": 0.2,
+    "thermalMassKjPerK": 110
   },
   "v8": {
     "fuel": "petrol",
@@ -37,6 +43,8 @@
     "massKg": 250,
     "maxRpm": 6000,
     "baseBmepBar": 9.5,
-    "peakTorqueRpm": 3600
+    "peakTorqueRpm": 3600,
+    "inertiaKgM2": 0.25,
+    "thermalMassKjPerK": 150
   }
 }

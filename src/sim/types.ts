@@ -40,6 +40,10 @@ export type BlockSpec = {
   readonly maxRpm: number
   readonly baseBmepBar: number
   readonly peakTorqueRpm: number
+  /** Crankshaft and flywheel rotational inertia. */
+  readonly inertiaKgM2: number
+  /** Heat needed to warm the block and its coolant by one kelvin. */
+  readonly thermalMassKjPerK: number
 }
 
 type PartBase = {
@@ -92,10 +96,40 @@ export type EngineModel = {
   readonly heatPenaltyPerUnit: number
 }
 
+/** Test stand constants (see stand.ts). */
+export type StandModel = {
+  readonly idleRpm: number
+  /** The idle governor never opens the throttle further than this. */
+  readonly idleThrottleMax: number
+  /** Throttle the governor adds per share of rpm below idle. */
+  readonly idleGovernorGain: number
+  readonly frictionNmPerLitrePerKrpm: number
+  /** Coolant temperature at which the radiator sheds exactly its rated power. */
+  readonly radiatorRatedTempC: number
+  readonly warningTempC: number
+  readonly boilTempC: number
+  /** The stand runs a shortened thermal cycle so a test takes seconds, not minutes. */
+  readonly thermalTimeScale: number
+  readonly overpressureStressPerS: number
+  readonly overrevShareOfRedline: number
+  readonly overrevStressPerS: number
+  readonly misfireThrottleShare: number
+  readonly misfireStressPerS: number
+  readonly misfireEveryCyclesAtIdle: number
+  readonly misfireEveryCyclesAtFullThrottle: number
+  readonly stressRecoveryPerS: number
+  readonly warningStress: number
+  readonly powerLossStress: number
+  readonly powerLossTorqueShare: number
+  /** Longest integration step; longer steps are split. */
+  readonly maxStepS: number
+}
+
 export type GameData = {
   readonly blocks: Readonly<Record<BlockId, BlockSpec>>
   readonly parts: PartCatalog
   readonly engineModel: EngineModel
+  readonly standModel: StandModel
   readonly environment: Environment
 }
 
@@ -113,6 +147,7 @@ export type EngineStats = {
   readonly bmepBar: number
   readonly peakTorqueNm: number
   readonly peakPowerKw: number
+  readonly peakPowerRpm: number
   readonly peakRpm: number
   readonly redlineRpm: number
   /** Cylinder pressure as a share of what the pistons survive; above 1 they give out. */
@@ -122,4 +157,9 @@ export type EngineStats = {
   /** 0–100. */
   readonly reliability: number
   readonly curve: TorqueCurve
+  readonly displacementL: number
+  readonly coolingCapacityKw: number
+  readonly hasWornPlugs: boolean
+  readonly inertiaKgM2: number
+  readonly thermalMassKjPerK: number
 }

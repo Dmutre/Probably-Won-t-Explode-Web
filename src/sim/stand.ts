@@ -1,0 +1,256 @@
+import { TORQUE_RPM_PER_KW } from './constants'
+import { clamp, torqueAt } from './engine'
+import type { EngineSlot, EngineStats, Environment, StandModel } from './types'
+
+export type FailureCause = 'overheat' | 'overpressure' | 'overrev' | 'misfire'
+
+/** How far a cause has escalated: smoke and a blinking gauge, then lost power, then a broken part. */
+export type Escalation = 'ok' | 'warning' | 'powerLoss' | 'failed'
+
+export type StandFailure = {
+  readonly cause: FailureCause
+  /** Only the part that gave out breaks. */
+  readonly brokenSlot: EngineSlot
+}
+
+export type StandInput = {
+  /** 0–1. */
+  readonly throttle: number
+  /** 0–1 share of the dyno brake; 0 lets the engine rev freely. */
+  readonly dynoLoad: number
+}
+
+export type StandState = {
+  readonly isRunning: boolean
+  readonly timeS: number
+  readonly rpm: number
+  readonly coolantTempC: number
+  readonly torqueNm: number
+  readonly powerKw: number
+  /** Cylinder pressure right now as a share of what the pistons hold. */
+  readonly cylinderLoad: number
+  /** 0–1 per cause; 1 means the part gave out. */
+  readonly stress: Readonly<Record<FailureCause, number>>
+  /** Misfires so far, fractional between misfires. Worn plugs misfire every Nth combustion cycle. */
+  readonly misfires: number
+  readonly failure: StandFailure | null
+}
+
+const BROKEN_SLOT: Readonly<Record<FailureCause, EngineSlot>> = {
+  overheat: 'cooling',
+  overpressure: 'pistons',
+  overrev: 'pistons',
+  misfire: 'plugs',
+}
+
+export const FAILURE_CAUSES: readonly FailureCause[] = ['overheat', 'overpressure', 'overrev', 'misfire']
+const NO_STRESS: Readonly<Record<FailureCause, number>> = {
+  overheat: 0,
+  overpressure: 0,
+  overrev: 0,
+  misfire: 0,
+}
+const RAD_PER_S_PER_RPM = (2 * Math.PI) / 60
+// A four-stroke cylinder fires once every two revolutions.
+const REVOLUTIONS_PER_CYCLE = 2
+const SECONDS_PER_MINUTE = 60
+
+export function stoppedStand(environment: Environment): StandState {
+  return {
+    isRunning: false,
+    timeS: 0,
+    rpm: 0,
+    coolantTempC: environment.airTempC,
+    torqueNm: 0,
+    powerKw: 0,
+    cylinderLoad: 0,
+    stress: NO_STRESS,
+    misfires: 0,
+    failure: null,
+  }
+}
+
+export function startEngine(state: StandState, model: StandModel): StandState {
+  if (state.failure) return state
+  return { ...state, isRunning: true, rpm: model.idleRpm }
+}
+
+export function stopEngine(state: StandState): StandState {
+  return { ...state, isRunning: false, rpm: 0, torqueNm: 0, powerKw: 0, cylinderLoad: 0 }
+}
+
+export function escalationOf(stress: number, model: StandModel): Escalation {
+  if (stress >= 1) return 'failed'
+  if (stress >= model.powerLossStress) return 'powerLoss'
+  if (stress >= model.warningStress) return 'warning'
+  return 'ok'
+}
+
+/** Advances the stand by `dtS` seconds; long steps are split so the integration stays stable. */
+export function stepStand(
+  state: StandState,
+  input: StandInput,
+  dtS: number,
+  stats: EngineStats,
+  model: StandModel,
+  environment: Environment,
+): StandState {
+  let next = state
+  let remainingS = dtS
+  while (remainingS > 0) {
+    const stepS = Math.min(remainingS, model.maxStepS)
+    next = integrate(next, input, stepS, stats, model, environment)
+    remainingS -= stepS
+  }
+  return next
+}
+
+function integrate(
+  state: StandState,
+  input: StandInput,
+  dtS: number,
+  stats: EngineStats,
+  model: StandModel,
+  environment: Environment,
+): StandState {
+  const coolingKw = radiatorKw(state.coolantTempC, stats, model, environment)
+  if (!state.isRunning) {
+    const coolantTempC =
+      state.coolantTempC - (coolingKw / stats.thermalMassKjPerK) * dtS * model.thermalTimeScale
+    const stress = { ...recover(state.stress, dtS, model), overheat: overheatStress(coolantTempC, model) }
+    return { ...state, timeS: state.timeS + dtS, coolantTempC, stress }
+  }
+
+  const throttle = Math.max(clamp(input.throttle, 0, 1), idleThrottle(state.rpm, model))
+  const combustionTorqueNm = throttle * torqueAt(stats.curve, state.rpm)
+  const powerShare = hasPowerLoss(state.stress, model) ? model.powerLossTorqueShare : 1
+  const torqueNm = combustionTorqueNm * powerShare
+
+  // I·dω/dt = T_engine − T_dyno − T_friction
+  const omega = state.rpm * RAD_PER_S_PER_RPM
+  const netTorqueNm =
+    torqueNm - dynoTorqueNm(omega, input.dynoLoad, stats) - frictionTorqueNm(state.rpm, stats, model)
+  const rpm = Math.max(0, (omega + (netTorqueNm / stats.inertiaKgM2) * dtS) / RAD_PER_S_PER_RPM)
+
+  // The coolant takes about as much heat as a healthy engine delivers at the shaft (see SIMPLIFICATIONS).
+  // A struggling engine burns the same fuel, so lost power turns into heat instead of disappearing.
+  const powerKw = (torqueNm * state.rpm) / TORQUE_RPM_PER_KW
+  const heatKw = (combustionTorqueNm * state.rpm) / TORQUE_RPM_PER_KW
+  const heatingKPerS = (heatKw - coolingKw) / stats.thermalMassKjPerK
+  const coolantTempC = state.coolantTempC + heatingKPerS * dtS * model.thermalTimeScale
+
+  // BMEP, and so peak cylinder pressure, scales with throttle opening (see SIMPLIFICATIONS).
+  const cylinderLoad = throttle * stats.load
+  const cycles = (state.rpm / SECONDS_PER_MINUTE / REVOLUTIONS_PER_CYCLE) * dtS
+  const misfires = stats.hasWornPlugs
+    ? state.misfires + cycles / misfireInterval(throttle, model)
+    : state.misfires
+
+  const stress = nextStress(state.stress, { coolantTempC, cylinderLoad, rpm, throttle }, dtS, stats, model)
+  const failure = firstFailure(stress)
+  const next = {
+    ...state,
+    timeS: state.timeS + dtS,
+    rpm,
+    coolantTempC,
+    torqueNm,
+    powerKw,
+    cylinderLoad,
+    misfires,
+    stress,
+  }
+  return failure ? { ...stopEngine(next), failure } : next
+}
+
+type Conditions = {
+  readonly coolantTempC: number
+  readonly cylinderLoad: number
+  readonly rpm: number
+  readonly throttle: number
+}
+
+function nextStress(
+  stress: Readonly<Record<FailureCause, number>>,
+  now: Conditions,
+  dtS: number,
+  stats: EngineStats,
+  model: StandModel,
+): Readonly<Record<FailureCause, number>> {
+  const recovery = model.stressRecoveryPerS * dtS
+  const build = (current: number, growthPerS: number) =>
+    clamp(growthPerS > 0 ? current + growthPerS * dtS : current - recovery, 0, 1)
+
+  const isAtLimiter = now.rpm >= stats.redlineRpm * model.overrevShareOfRedline
+  const isMisfiring = stats.hasWornPlugs && now.throttle > model.misfireThrottleShare
+
+  return {
+    overheat: overheatStress(now.coolantTempC, model),
+    overpressure: build(
+      stress.overpressure,
+      Math.max(0, now.cylinderLoad - 1) * model.overpressureStressPerS,
+    ),
+    overrev: build(stress.overrev, isAtLimiter ? model.overrevStressPerS : 0),
+    misfire: build(stress.misfire, isMisfiring ? model.misfireStressPerS * now.throttle : 0),
+  }
+}
+
+/** Temperature is its own meter: 0 at the warning temperature, 1 when the coolant boils. */
+function overheatStress(coolantTempC: number, model: StandModel): number {
+  return clamp((coolantTempC - model.warningTempC) / (model.boilTempC - model.warningTempC), 0, 1)
+}
+
+function firstFailure(stress: Readonly<Record<FailureCause, number>>): StandFailure | null {
+  const cause = FAILURE_CAUSES.find((c) => stress[c] >= 1)
+  return cause ? { cause, brokenSlot: BROKEN_SLOT[cause] } : null
+}
+
+function recover(
+  stress: Readonly<Record<FailureCause, number>>,
+  dtS: number,
+  model: StandModel,
+): Readonly<Record<FailureCause, number>> {
+  const recovery = model.stressRecoveryPerS * dtS
+  return {
+    overheat: stress.overheat,
+    overpressure: Math.max(0, stress.overpressure - recovery),
+    overrev: Math.max(0, stress.overrev - recovery),
+    misfire: Math.max(0, stress.misfire - recovery),
+  }
+}
+
+function hasPowerLoss(stress: Readonly<Record<FailureCause, number>>, model: StandModel): boolean {
+  return FAILURE_CAUSES.some((c) => stress[c] >= model.powerLossStress)
+}
+
+/** The idle governor opens the throttle a little when rpm drops below idle, so the engine doesn't stall. */
+function idleThrottle(rpm: number, model: StandModel): number {
+  const shortfallShare = (model.idleRpm - rpm) / model.idleRpm
+  return clamp(shortfallShare * model.idleGovernorGain, 0, model.idleThrottleMax)
+}
+
+/**
+ * A water brake absorbs torque in proportion to ω². Its full setting is sized so that full throttle
+ * settles at the rpm of peak power, where the engine works hardest.
+ */
+function dynoTorqueNm(omega: number, dynoLoad: number, stats: EngineStats): number {
+  const peakOmega = stats.peakPowerRpm * RAD_PER_S_PER_RPM
+  const torqueAtPeakNm = torqueAt(stats.curve, stats.peakPowerRpm)
+  const coefficient = torqueAtPeakNm / peakOmega ** 2
+  return clamp(dynoLoad, 0, 1) * coefficient * omega ** 2
+}
+
+function frictionTorqueNm(rpm: number, stats: EngineStats, model: StandModel): number {
+  return (model.frictionNmPerLitrePerKrpm * stats.displacementL * rpm) / 1000
+}
+
+/** Newton cooling: the radiator sheds its rated power at the rated coolant temperature. */
+function radiatorKw(coolantTempC: number, stats: EngineStats, model: StandModel, environment: Environment) {
+  const ratedRiseK = model.radiatorRatedTempC - environment.airTempC
+  return (stats.coolingCapacityKw * (coolantTempC - environment.airTempC)) / ratedRiseK
+}
+
+/** Worn plugs misfire more often the wider the throttle: every N cycles, N falling with throttle. */
+function misfireInterval(throttle: number, model: StandModel): number {
+  const span = model.misfireEveryCyclesAtIdle - model.misfireEveryCyclesAtFullThrottle
+  return model.misfireEveryCyclesAtIdle - span * throttle
+}
