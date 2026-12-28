@@ -27,8 +27,8 @@ None.
 ## Open questions
 
 - Spark plugs, fuel system and exhaust are not in the model yet. Pick numbers in task 1.4.
+- Wheels and brakes (stage 2): brake heat while driving comes from actual speed changes in Rapier, not the fixed stop series in `balance.py`. Check both agree on the quest 5 race.
 - Should the block be shown in cutaway so the pistons are visible? Default: no, revisit after playtests.
-- The GDD doc on claude.ai (artifact "Probably Won't Explode: GDD") is still in Ukrainian. `docs/GDD.md` is the source of truth.
 
 ## Later
 

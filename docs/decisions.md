@@ -2,6 +2,13 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (wheels, brakes, physics)
+
+- **Pillar 5: physics follows formulas.** Every behaviour is a physical formula in real units; parts change physical parameters, never bonuses. So the player can always be told why something happened, and the sim stays portable to another engine.
+- **Wheels and brakes are vehicle slots.** A vehicle now has six slots: engine, gearbox, running gear, wheels, tyres, brakes. Wheels set radius, mass and clearance; brakes set friction, thermal mass, fade and failure temperatures. Ids: wheels `small`, `std`, `large`; brakes `drum`, `disc`, `sport`.
+- **Brakes are modelled by energy and heat.** Each stop puts ½·m·(v₁² − v₂²) into the brakes; they cool by Newton's law of cooling. Fast or heavy vehicles need better brakes; drums burn in the quest 5 race with the inline four, discs burn with a V8. Numbers are in `balance.py` and the GDD "Brakes" section.
+- **The GDD doc on claude.ai is translated to English** and mirrors `docs/GDD.md`; the repo file stays the source of truth.
+
 ## 2026-12-28 (project setup)
 
 - **All docs and code are in English.** The design was drafted in Ukrainian; it was translated during setup. Player-facing text stays bilingual (en, uk) in `src/i18n`.

@@ -3,7 +3,9 @@
     python docs/reference/balance.py           # print engine stats and quest checks
     python docs/reference/balance.py --json    # dump fixtures for the TypeScript tests
 
-A simplified model; every number in the GDD was computed with it. `src/sim` must
+A simplified physical model; every number in the GDD was computed with it.
+Every effect is a physical formula in SI units (see GDD, pillar 5). Simplifications
+are listed in SIMPLIFICATIONS below. `src/sim` must
 produce the same results (see tests/fixtures/balance.json, regenerated with
 `npm run fixtures`). Spark plugs, fuel system and exhaust are not modelled yet.
 """
@@ -28,6 +30,19 @@ GEARBOXES = {
     "short": ([3.2, 2.1, 1.5, 1.15], 4.4),
     "low": ([6.5, 3.6, 2.1, 1.35, 1.0], 4.6),
 }
+WHEELS = {"small": (0.85, -20, 0.85), "std": (1.0, 0, 1.0), "large": (1.2, 40, 1.25)}  # radius ×, mass kg (all four), clearance ×
+# thermal mass (kJ/K), fade starts (°C), failure (°C), cooling (kW/K above ambient), friction coefficient
+BRAKES = {"drum": (7.4, 300, 450, 0.05, 0.7), "disc": (9.2, 450, 650, 0.10, 0.9), "sport": (11.0, 600, 800, 0.18, 1.1)}
+AMBIENT_C = 20
+G = 9.81
+
+SIMPLIFICATIONS = """
+- Torque curve is a two-sided parabola around the peak, not measured data.
+- Rotating mass of wheels and drivetrain is ignored in acceleration.
+- All braking energy goes into the brakes (no engine braking, no air drag while braking).
+- Brakes are one lumped thermal mass that cools by Newton's law of cooling.
+- Brake fade is linear between the fade and failure temperatures, down to 40% friction.
+"""
 
 
 def engine(block, pistons="std", cam="uni", boost="none", cooling="M"):
@@ -55,10 +70,15 @@ def engine(block, pistons="std", cam="uni", boost="none", cooling="M"):
             "bmep": bmep, "torque": torque}
 
 
-def vehicle(eng, body, gearbox, awd=False, cargo=0, rolling=0.015, grip=0.8):
+def vehicle_mass(eng, body, wheels="std", awd=False, cargo=0):
+    return BODIES[body][0] + eng["mass"] + cargo + (100 if awd else 0) + WHEELS[wheels][1]
+
+
+def vehicle(eng, body, gearbox, awd=False, cargo=0, rolling=0.015, grip=0.8, wheels="std"):
     body_mass, radius, cda = BODIES[body]
+    radius *= WHEELS[wheels][0]
     gears, final = GEARBOXES[gearbox]
-    mass = body_mass + eng["mass"] + cargo + (100 if awd else 0)
+    mass = vehicle_mass(eng, body, wheels, awd, cargo)
     eff, driven = (0.80, 1.0) if awd else (0.88, 0.55)
 
     def force(v):
@@ -81,12 +101,46 @@ def vehicle(eng, body, gearbox, awd=False, cargo=0, rolling=0.015, grip=0.8):
     return {"kmh": v * 3.6, "t60": t60, "grade": 100 * math.tan(math.asin(max(-1, min(0.99, s))))}
 
 
+def brake_friction(brakes, temp_c):
+    """Friction coefficient of the brakes at a temperature: full below fade, 40% at failure."""
+    _, fade, fail, _, mu = BRAKES[brakes]
+    if temp_c <= fade:
+        return mu
+    return mu * (1 - 0.6 * min(1.0, (temp_c - fade) / (fail - fade)))
+
+
+def stopping_distance(v_kmh, brakes, grip=0.8, temp_c=AMBIENT_C):
+    """Distance in metres to stop from v: d = v² / (2a), a limited by brakes and by tyre grip."""
+    v = v_kmh / 3.6
+    a = G * min(grip, brake_friction(brakes, temp_c))
+    return v * v / (2 * a)
+
+
+def brake_heat(mass, brakes, v_from_kmh, v_to_kmh, stops, interval_s):
+    """Peak brake temperature over a series of identical stops.
+
+    Each stop adds ΔT = ½·m·(v1² − v2²) / C; between stops the brakes cool as
+    T = T_amb + (T − T_amb)·e^(−h·t/C).
+    """
+    c, fade, fail, h, _ = BRAKES[brakes]
+    energy_kj = 0.5 * mass * ((v_from_kmh / 3.6) ** 2 - (v_to_kmh / 3.6) ** 2) / 1000
+    temp = peak = AMBIENT_C
+    for _ in range(stops):
+        temp += energy_kj / c
+        peak = max(peak, temp)
+        temp = AMBIENT_C + (temp - AMBIENT_C) * math.exp(-h * interval_s / c)
+    return {"peak_c": peak, "fades": peak > fade, "fails": peak > fail}
+
+
 SINGLE = engine("single", pistons="old", cooling="S")
 I4, DIESEL, V8 = engine("inline4"), engine("diesel4"), engine("v8", cooling="L")
 DIRT = dict(rolling=0.037)
 HILL = dict(cargo=300, grip=0.6, **DIRT)
 GRAIN = dict(cargo=2000, **DIRT)
 DUNE = dict(rolling=0.20, grip=0.4)
+RACE_BRAKING = dict(v_to_kmh=60, stops=10, interval_s=12)  # ten hard corners, one every 12 s
+I4_BUGGY = vehicle_mass(I4, "buggy")
+V8_BUGGY = vehicle_mass(V8, "buggy")
 
 CHECKS = [
     ("q1 milk: single in buggy drives", vehicle(SINGLE, "buggy", "road", cargo=60, rolling=0.025)["kmh"] > 60),
@@ -101,6 +155,15 @@ CHECKS = [
     ("q5 race: single slower", vehicle(SINGLE, "buggy", "road")["kmh"] < 140),
     ("q6 dunes: pickup 4x4 climbs 15%", vehicle(I4, "pickup", "low", awd=True, **DUNE)["grade"] >= 15),
     ("q6 dunes: pickup 2WD does not", vehicle(I4, "pickup", "low", **DUNE)["grade"] < 15),
+    ("brakes: rattler buggy is fine on drums", not brake_heat(vehicle_mass(SINGLE, "buggy"), "drum", 90, 40, 10, 12)["fades"]),
+    ("brakes: inline4 buggy race burns drums", brake_heat(I4_BUGGY, "drum", 160, **RACE_BRAKING)["fails"]),
+    ("brakes: inline4 buggy race holds on discs", not brake_heat(I4_BUGGY, "disc", 160, **RACE_BRAKING)["fades"]),
+    ("brakes: v8 buggy race burns discs", brake_heat(V8_BUGGY, "disc", 200, **RACE_BRAKING)["fails"]),
+    ("brakes: v8 buggy race holds on sport", not brake_heat(V8_BUGGY, "sport", 200, **RACE_BRAKING)["fades"]),
+    ("brakes: loaded truck in village is fine on drums",
+     not brake_heat(vehicle_mass(DIESEL, "truck", cargo=2000), "drum", 50, 0, 8, 60)["fades"]),
+    ("wheels: large wheels lower climb", vehicle(DIESEL, "truck", "low", wheels="large", **GRAIN)["grade"]
+     < vehicle(DIESEL, "truck", "low", **GRAIN)["grade"]),
 ]
 
 # Builds exported as fixtures. Keys match the part ids in src/data.
@@ -128,6 +191,18 @@ VEHICLE_CASES = [
     dict(engine=dict(block="v8", cooling="L"), body="buggy", gearbox="road"),
     dict(engine=dict(block="v8", cooling="L"), body="truck", gearbox="low", **GRAIN),
 ]
+VEHICLE_CASES += [
+    dict(engine=dict(block="inline4"), body="buggy", gearbox="road", wheels=w) for w in WHEELS
+] + [
+    dict(engine=dict(block="diesel4"), body="truck", gearbox="low", wheels=w, **GRAIN) for w in WHEELS
+]
+BRAKE_CASES = [
+    dict(mass=m, brakes=b, v_from_kmh=v1, v_to_kmh=v2, stops=n, interval_s=t)
+    for b in BRAKES
+    for m, v1, v2, n, t in [(495, 90, 40, 10, 12), (565, 160, 60, 10, 12), (700, 200, 60, 10, 12), (4790, 50, 0, 8, 60)]
+]
+STOP_CASES = [dict(v_kmh=v, brakes=b, grip=g, temp_c=t)
+              for v in (60, 160) for b in BRAKES for g in (0.8, 0.4) for t in (AMBIENT_C, 500)]
 CURVE_RPM = list(range(1000, 8001, 500))
 
 
@@ -158,6 +233,8 @@ def fixtures():
         "_comment": "Generated by docs/reference/balance.py --json. Do not edit by hand.",
         "engines": [engine_fixture(c) for c in ENGINE_CASES],
         "vehicles": [vehicle_fixture(c) for c in VEHICLE_CASES],
+        "brakeHeat": [{"build": c, "result": brake_heat(**c)} for c in BRAKE_CASES],
+        "stopping": [{"build": c, "metres": stopping_distance(**c)} for c in STOP_CASES],
         "checks": [{"name": n, "ok": ok} for n, ok in CHECKS],
     })
 

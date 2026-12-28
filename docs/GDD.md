@@ -12,13 +12,14 @@ The player builds an engine, puts it into a vehicle and does a job that needs ex
 2. **One click per part.** No screws, no gaps. Click the spark plug socket and the plugs that fit go in.
 3. **Failure is funny and clear.** The engine blows up in a fun way, and the game immediately says what gave out.
 4. **There is no best build.** A V8 wins the race, but for a water pump it is expensive and pointless.
+5. **Physics follows formulas.** Every behaviour comes from a physical formula in real units: torque, power, heat, traction, drag, braking, energy. A part changes a physical parameter (mass, radius, friction, thermal capacity), never a made-up "+10% speed" bonus. Simplifications are allowed, but each one is named in `docs/reference/balance.py`. If the player asks "why?", the answer is a formula the game can show.
 
 **Demo scope**
 
 | In | Not in, maybe later |
 | --- | --- |
 | 4 engine blocks, 8 part slots (block + 7) | Turbine engines, V6, rotary |
-| 3 bodies: buggy, pickup, truck | Boats, planes, custom body from scratch |
+| 3 bodies: buggy, pickup, truck; 6 vehicle slots including wheels and brakes | Boats, planes, custom body from scratch |
 | 1 map of about 1 × 1 km, 3 zones | Large world, climate, long trips |
 | 8 quests and short side jobs | Long campaign, voice acting |
 | Progress and vehicles saved in the browser | Accounts, multiplayer |
@@ -31,7 +32,7 @@ One loop should take 10–15 minutes.
 2. **Parts.** The player buys them or digs them out of the junkyard.
 3. **Assembly.** The engine sits on a test stand; parts go in with a click.
 4. **Test.** The stand shows the curve, temperature and reliability. You can blow everything up here without losing a vehicle.
-5. **Vehicle.** Engine, gearbox, suspension and tyres go into a body. Or the player takes a ready vehicle from the garage.
+5. **Vehicle.** Engine, gearbox, running gear, wheels, tyres and brakes go into a body. Or the player takes a ready vehicle from the garage.
 6. **Drive out.** The player drives through the world, does the job and finds parts along the way.
 7. **Reward.** Money, reputation and access to new parts. Then a new order.
 
@@ -129,6 +130,7 @@ A turbo gives power, but the rest of the engine has to be brought up to it. The 
 | Too much pressure | A piston flies out through the hood | "These pistons can't take that boost" |
 | Too many rpm | The engine shakes, bolts fly off | "These pistons aren't made for those rpm" |
 | Old spark plugs | Sneezes and backfires | "Change the spark plugs" |
+| Overheated brakes (on the road) | Brakes glow red, smoke, the pedal goes soft | "Brakes too weak for this speed and mass" |
 
 **How it works on the road.** Careful driving never harms parts, no matter how far the vehicle goes. If the engine overheats or is overloaded, the game escalates gradually:
 
@@ -138,7 +140,7 @@ A turbo gives power, but the rest of the engine has to be brought up to it. The 
 
 ## Vehicle
 
-A vehicle has four slots: engine, gearbox, running gear, tyres. In the running gear the player picks suspension and drive. Each goes in with one click.
+A vehicle has six slots: engine, gearbox, running gear, wheels, tyres, brakes. In the running gear the player picks suspension and drive. Each goes in with one click.
 
 ### Bodies
 
@@ -155,7 +157,9 @@ A vehicle has four slots: engine, gearbox, running gear, tyres. In the running g
 | Gearbox | Road, short, low (pulling) | Speed or force at the wheels |
 | Running gear: drive | 2WD, 4×4 | Traction versus mass, losses and price |
 | Running gear: suspension | City, off-road, heavy-duty | Ground clearance, stability, max load |
+| Wheels | Small, standard, large | Wheel radius, mass, ground clearance |
 | Tyres | Road, all-terrain, mud | Grip on asphalt, dirt, sand |
+| Brakes | Drum, disc, sport (ventilated) | Stopping force and how much heat they take |
 
 ### 2WD or 4×4
 
@@ -196,9 +200,56 @@ Here i is the total gear ratio, r the wheel radius, and 0.88 accounts for losses
 | Broken road | 0.037 |
 | Soft sand | 0.15–0.20 |
 
+### Wheels
+
+The wheel radius sits right in the wheel force formula above: a bigger wheel turns the same torque into less force and needs fewer rpm for the same speed. It works like a slightly taller gear.
+
+| Wheels | Radius | Mass (all four) | Clearance | Effect |
+| --- | --- | --- | --- | --- |
+| Small | ×0.85 | −20 kg | ×0.85 | More force, lower top speed, scrapes on rough ground |
+| Standard | ×1.0 | 0 | ×1.0 | Baseline, the body's own radius |
+| Large | ×1.2 | +40 kg | ×1.25 | Less force, clears rocks and ruts |
+
+Example: a diesel truck with 2 t of grain on a broken road climbs 17% on small wheels, 14% on standard and 11% on large ones. Large wheels fail quest 4 unless the engine is stronger. Clearance becomes a route requirement in stage 4 (ruts, rocks, dune crests).
+
+### Brakes
+
+Stopping turns the vehicle's kinetic energy into heat in the brakes:
+
+```latex
+E = rac{1}{2} m (v_1^2 - v_2^2)
+```
+
+The brakes heat up by ΔT = E / C, where C is their thermal mass, and cool between stops by Newton's law of cooling:
+
+```latex
+T(t) = T_{amb} + (T - T_{amb}) \cdot e^{-h t / C}
+```
+
+Stopping distance is d = v² / (2a), where deceleration a = g · min(tyre grip, brake friction). Above their fade temperature the brakes lose friction (down to 40% at the failure temperature), so the vehicle stops longer.
+
+| Brakes | Thermal mass | Fade from | Fails at | Cooling | Friction |
+| --- | --- | --- | --- | --- | --- |
+| Drum | 7.4 kJ/K | 300 °C | 450 °C | 0.05 kW/K | 0.7 |
+| Disc | 9.2 kJ/K | 450 °C | 650 °C | 0.10 kW/K | 0.9 |
+| Sport, ventilated | 11 kJ/K | 600 °C | 800 °C | 0.18 kW/K | 1.1 |
+
+Energy grows with the square of speed, so a fast vehicle needs much better brakes. A heavy one does too, because energy grows linearly with mass.
+
+| Vehicle, scenario | Drum | Disc | Sport |
+| --- | --- | --- | --- |
+| Rattler buggy, 10 stops 90→40 km/h every 12 s | 140 °C, fine | 100 °C | 74 °C |
+| Inline four buggy, race: 10 stops 160→60 km/h every 12 s | 482 °C, **fail** | 331 °C, fine | 230 °C |
+| V8 buggy, race: 10 stops 200→60 km/h every 12 s | 968 °C, **fail** | 657 °C, **fail** | 451 °C, fine |
+| Diesel truck with 2 t, village: 8 stops from 50 km/h every 60 s | 200 °C, fine | 124 °C | 87 °C |
+
+On asphalt (grip 0.8), drums stop from 160 km/h in 144 m; disc and sport brakes stop in 126 m, because the tyres limit them. On loose ground (grip 0.4) the tyres limit every brake type.
+
+**On the road,** overheated brakes escalate like the engine does: they glow and smoke (easing off lets them cool), then fade and the stopping distance grows, then they fail and need repair in the garage. The garage warns before you drive out if the brakes can't take the vehicle's top speed and mass.
+
 ### What the player sees
 
-The garage shows four plain numbers: **top speed, 0–60 km/h, steepest climb, cargo**. Torque, wheel force and mass are hidden behind a "Details" button.
+The garage shows four plain numbers: **top speed, 0–60 km/h, steepest climb, cargo**. Torque, wheel force, mass, stopping distance and brake temperature are behind a "Details" button.
 
 | Build | Top speed | 0–60 km/h | Climb |
 | --- | --- | --- | --- |
@@ -261,12 +312,12 @@ Story, characters and tone of lines: `docs/story.md`.
 | 2 | Water pump: engine without a vehicle, at least 30 N·m, reliability at least 90, small budget | Test stand, saving money | Rattler | V8: too expensive |
 | 3 | Antenna on the hill: 300 kg, 25% climb | Low gearbox | Inline four or diesel in a pickup with low gearbox | Rattler: only 12% |
 | 4 | Grain: 2 t, broken road, 13% climb | Pulling power beats speed | Diesel in a truck with low gearbox | Rattler doesn't move, inline four gets 11%, diesel with 4×4 only 12% |
-| 5 | Race against Max: needs over 140 km/h | Power, aerodynamics | Inline four in buggy | Rattler: 91 km/h |
+| 5 | Race against Max: needs over 140 km/h | Power, aerodynamics, brakes | Inline four in buggy with disc brakes | Rattler: 91 km/h; inline four on drum brakes burns them in the corners |
 | 6 | Treasure in the dunes: sand, 15% climb | Drive, tyres | 4×4 pickup with inline four and low gearbox | 2WD on road tyres: 2% |
 | 7 | Bus in the swamp: tow with a cable | Mass, grip | Truck with turbo diesel, mud tyres | Light buggy with any engine |
 | 8 | The big race: asphalt, dirt and sand in a row | Compromise | Turbo inline four with forged pistons, 4×4 | A build tuned only for speed |
 
-Thresholds of quests 1–6 are verified by `docs/reference/balance.py`. Quests 7 and 8 have to be tuned in the game.
+Thresholds of quests 1–6, including the brakes in quest 5, are verified by `docs/reference/balance.py`. Quests 7 and 8 have to be tuned in the game.
 
 Every quest must have at least two working solutions. The player is never forced to build one "correct" vehicle.
 
@@ -391,7 +442,7 @@ The demo will take roughly 16 weeks at 20 hours a week. This is a rough estimate
 | Stage | Weeks | Done when |
 | --- | --- | --- |
 | 1. Test stand | 1–3 | The engine is assembled with clicks, starts, shows a graph and blows up |
-| 2. Driving | 4–6 | The buggy drives around a test area; different engines feel different |
+| 2. Driving | 4–6 | The buggy drives around a test area; different engines, wheels and brakes feel different |
 | 3. First loop | 7–9 | Quests 1–3, money, shop, saved vehicles |
 | 4. World | 10–13 | Three zones, junkyard, all bodies, quests 4–6 |
 | 5. Final | 14–16 | Quests 7–8, sound, tutorial, release on itch.io |

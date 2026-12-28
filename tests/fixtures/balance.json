@@ -26871,6 +26871,502 @@
     "t60": 6.4,
     "grade": 44.034092
    }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "buggy",
+    "gearbox": "road",
+    "wheels": "small"
+   },
+   "result": {
+    "kmh": 163.142242,
+    "t60": 4.1,
+    "grade": 46.951295
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "buggy",
+    "gearbox": "road",
+    "wheels": "std"
+   },
+   "result": {
+    "kmh": 163.808376,
+    "t60": 4.1,
+    "grade": 46.951295
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "buggy",
+    "gearbox": "road",
+    "wheels": "large"
+   },
+   "result": {
+    "kmh": 162.221703,
+    "t60": 4.1,
+    "grade": 46.951295
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "diesel4"
+    },
+    "body": "truck",
+    "gearbox": "low",
+    "wheels": "small",
+    "cargo": 2000,
+    "rolling": 0.037
+   },
+   "result": {
+    "kmh": 51.784909,
+    "t60": null,
+    "grade": 17.097991
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "diesel4"
+    },
+    "body": "truck",
+    "gearbox": "low",
+    "wheels": "std",
+    "cargo": 2000,
+    "rolling": 0.037
+   },
+   "result": {
+    "kmh": 53.439247,
+    "t60": null,
+    "grade": 13.845148
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "diesel4"
+    },
+    "body": "truck",
+    "gearbox": "low",
+    "wheels": "large",
+    "cargo": 2000,
+    "rolling": 0.037
+   },
+   "result": {
+    "kmh": 48.510825,
+    "t60": null,
+    "grade": 10.742155
+   }
+  }
+ ],
+ "brakeHeat": [
+  {
+   "build": {
+    "mass": 495,
+    "brakes": "drum",
+    "v_from_kmh": 90,
+    "v_to_kmh": 40,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 139.648123,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 565,
+    "brakes": "drum",
+    "v_from_kmh": 160,
+    "v_to_kmh": 60,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 482.230355,
+    "fades": true,
+    "fails": true
+   }
+  },
+  {
+   "build": {
+    "mass": 700,
+    "brakes": "drum",
+    "v_from_kmh": 200,
+    "v_to_kmh": 60,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 967.516447,
+    "fades": true,
+    "fails": true
+   }
+  },
+  {
+   "build": {
+    "mass": 4790,
+    "brakes": "drum",
+    "v_from_kmh": 50,
+    "v_to_kmh": 0,
+    "stops": 8,
+    "interval_s": 60
+   },
+   "result": {
+    "peak_c": 200.00665,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 495,
+    "brakes": "disc",
+    "v_from_kmh": 90,
+    "v_to_kmh": 40,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 100.396537,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 565,
+    "brakes": "disc",
+    "v_from_kmh": 160,
+    "v_to_kmh": 60,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 330.591752,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 700,
+    "brakes": "disc",
+    "v_from_kmh": 200,
+    "v_to_kmh": 60,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 656.67561,
+    "fades": true,
+    "fails": true
+   }
+  },
+  {
+   "build": {
+    "mass": 4790,
+    "brakes": "disc",
+    "v_from_kmh": 50,
+    "v_to_kmh": 0,
+    "stops": 8,
+    "interval_s": 60
+   },
+   "result": {
+    "peak_c": 124.25013,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 495,
+    "brakes": "sport",
+    "v_from_kmh": 90,
+    "v_to_kmh": 40,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 74.412067,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 565,
+    "brakes": "sport",
+    "v_from_kmh": 160,
+    "v_to_kmh": 60,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 230.207301,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 700,
+    "brakes": "sport",
+    "v_from_kmh": 200,
+    "v_to_kmh": 60,
+    "stops": 10,
+    "interval_s": 12
+   },
+   "result": {
+    "peak_c": 450.899601,
+    "fades": false,
+    "fails": false
+   }
+  },
+  {
+   "build": {
+    "mass": 4790,
+    "brakes": "sport",
+    "v_from_kmh": 50,
+    "v_to_kmh": 0,
+    "stops": 8,
+    "interval_s": 60
+   },
+   "result": {
+    "peak_c": 87.133888,
+    "fades": false,
+    "fails": false
+   }
+  }
+ ],
+ "stopping": [
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "drum",
+    "grip": 0.8,
+    "temp_c": 20
+   },
+   "metres": 20.225555
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "drum",
+    "grip": 0.8,
+    "temp_c": 500
+   },
+   "metres": 50.563888
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "drum",
+    "grip": 0.4,
+    "temp_c": 20
+   },
+   "metres": 35.394722
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "drum",
+    "grip": 0.4,
+    "temp_c": 500
+   },
+   "metres": 50.563888
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "disc",
+    "grip": 0.8,
+    "temp_c": 20
+   },
+   "metres": 17.697361
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "disc",
+    "grip": 0.8,
+    "temp_c": 500
+   },
+   "metres": 18.507044
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "disc",
+    "grip": 0.4,
+    "temp_c": 20
+   },
+   "metres": 35.394722
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "disc",
+    "grip": 0.4,
+    "temp_c": 500
+   },
+   "metres": 35.394722
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "sport",
+    "grip": 0.8,
+    "temp_c": 20
+   },
+   "metres": 17.697361
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "sport",
+    "grip": 0.8,
+    "temp_c": 500
+   },
+   "metres": 17.697361
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "sport",
+    "grip": 0.4,
+    "temp_c": 20
+   },
+   "metres": 35.394722
+  },
+  {
+   "build": {
+    "v_kmh": 60,
+    "brakes": "sport",
+    "grip": 0.4,
+    "temp_c": 500
+   },
+   "metres": 35.394722
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "drum",
+    "grip": 0.8,
+    "temp_c": 20
+   },
+   "metres": 143.826172
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "drum",
+    "grip": 0.8,
+    "temp_c": 500
+   },
+   "metres": 359.565429
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "drum",
+    "grip": 0.4,
+    "temp_c": 20
+   },
+   "metres": 251.6958
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "drum",
+    "grip": 0.4,
+    "temp_c": 500
+   },
+   "metres": 359.565429
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "disc",
+    "grip": 0.8,
+    "temp_c": 20
+   },
+   "metres": 125.8479
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "disc",
+    "grip": 0.8,
+    "temp_c": 500
+   },
+   "metres": 131.605647
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "disc",
+    "grip": 0.4,
+    "temp_c": 20
+   },
+   "metres": 251.6958
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "disc",
+    "grip": 0.4,
+    "temp_c": 500
+   },
+   "metres": 251.6958
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "sport",
+    "grip": 0.8,
+    "temp_c": 20
+   },
+   "metres": 125.8479
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "sport",
+    "grip": 0.8,
+    "temp_c": 500
+   },
+   "metres": 125.8479
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "sport",
+    "grip": 0.4,
+    "temp_c": 20
+   },
+   "metres": 251.6958
+  },
+  {
+   "build": {
+    "v_kmh": 160,
+    "brakes": "sport",
+    "grip": 0.4,
+    "temp_c": 500
+   },
+   "metres": 251.6958
   }
  ],
  "checks": [
@@ -26920,6 +27416,34 @@
   },
   {
    "name": "q6 dunes: pickup 2WD does not",
+   "ok": true
+  },
+  {
+   "name": "brakes: rattler buggy is fine on drums",
+   "ok": true
+  },
+  {
+   "name": "brakes: inline4 buggy race burns drums",
+   "ok": true
+  },
+  {
+   "name": "brakes: inline4 buggy race holds on discs",
+   "ok": true
+  },
+  {
+   "name": "brakes: v8 buggy race burns discs",
+   "ok": true
+  },
+  {
+   "name": "brakes: v8 buggy race holds on sport",
+   "ok": true
+  },
+  {
+   "name": "brakes: loaded truck in village is fine on drums",
+   "ok": true
+  },
+  {
+   "name": "wheels: large wheels lower climb",
    "ok": true
   }
  ]

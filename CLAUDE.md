@@ -35,6 +35,7 @@ TypeScript 7 strict, React 19, React Three Fiber 9, drei 10, react-three-rapier 
 - Parts, bodies and quests live in `src/data/*.json`. No balance numbers in code.
 - Every quest has a test: a build that passes and one that fails.
 - Saves store the parts list, never computed stats. The format has a version number.
+- Physics follows formulas (GDD pillar 5): every effect is a physical formula in SI units, and a part changes a physical parameter (mass, radius, friction, thermal mass, BMEP), never a made-up bonus. Every simplification is listed in `SIMPLIFICATIONS` in `balance.py`.
 - A part goes in with one click. No screws, gaps or other fiddly mechanics.
 - Every failure tells the player its cause.
 - Player-facing text in English and Ukrainian, in `src/i18n/*.json`, never inline in components.

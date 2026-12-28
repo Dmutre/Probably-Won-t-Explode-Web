@@ -29,17 +29,19 @@ Pure functions in `src/sim/engine.ts`. No React, Three.js, DOM, `Date`, `Math.ra
 
 ## 1.4 Spark plugs, fuel system, exhaust
 
-Not in the reference model. Proposal to start from, tune at the stand:
+Not in the reference model. Following pillar 5 (physics follows formulas), each part changes a physical quantity that already sits in the formulas, not a bonus. Proposal to start from, tune at the stand:
 
-| Part | Effect |
-| --- | --- |
-| Worn plugs | torque ×0.95, misfires at the stand ("Change the spark plugs") |
-| New plugs / glow plugs | no change |
-| Carburettor | baseline |
-| Injector | torque ×1.04, lower consumption |
-| Injection pump (diesel) | baseline |
-| Muffler | baseline, quiet |
-| Straight pipe | torque ×1.03, loud |
+| Part | Physical effect | Starting number |
+| --- | --- | --- |
+| Worn plugs | Incomplete combustion lowers BMEP; misfire probability per cycle rises with rpm and load ("Change the spark plugs") | BMEP ×0.95 |
+| New plugs / glow plugs | Full combustion | baseline |
+| Carburettor | Baseline mixture | baseline |
+| Injector | Better mixture: higher combustion efficiency (BMEP) and lower specific fuel consumption | BMEP ×1.04, consumption ×0.9 |
+| Injection pump (diesel) | Baseline | baseline |
+| Muffler | Exhaust back-pressure lowers volumetric efficiency; sound level in dB | baseline, quiet |
+| Straight pipe | Less back-pressure | BMEP ×1.03, +10 dB |
+
+Misfires must be deterministic (pillar: `src/sim` has no randomness): derive them from engine cycle count, not `Math.random`.
 
 Add them to `balance.py` first (defaults keep all existing numbers and checks unchanged), regenerate fixtures, then implement. Record the decision in `docs/decisions.md`.
 
