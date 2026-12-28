@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { gameData, partText } from '../data'
 import { type TextKey, useT } from '../i18n'
 import {
@@ -22,6 +23,16 @@ export function PartPicker() {
   const isLocked = useStandStore((s) => s.stand.failure !== null)
   const selectSlot = useStandStore((s) => s.selectSlot)
   const installPart = useStandStore((s) => s.installPart)
+
+  useEffect(() => {
+    if (slot === null) return
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') selectSlot(null)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [slot, selectSlot])
+
   if (slot === null) return null
 
   const options = partOptions(slot, build.block, gameData)

@@ -2,6 +2,15 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (stand mechanics, vehicle sim)
+
+- **Starting cranks first.** 0.8 s on the starter; worn plugs ×3, diesels ×1.8.
+- **Fuel and noise are physical.** Fuel flow = indicated power × BSFC (petrol 280 g/kWh, diesel 230 g/kWh) ÷ density. Noise = 72 dB at 1 kW + 10·log10(power) + exhaust extra (straight pipe +10 dB).
+- **Engine sound is synthesized** with Web Audio from the firing frequency (rpm/60 × cylinders/2); a louder exhaust is also brighter. Audio unlocks on the first click; there is a mute button.
+- **balance.py uses the exact 60/(2π)** instead of the rounded 9.549 for rpm from wheel speed; every check still passes.
+- **Surfaces are named data** (`asphalt`, `flatDirt`, `brokenRoad`, `steepDirt`, `softSand`), each a rolling resistance and a grip.
+- **Escape closes the part picker.**
+
 ## 2026-12-28 (engine models, second pass)
 
 - **Engine models are procedural, built in code from the block's parameters** (`src/garage/layout.ts`): banks of cylinders, head and valve cover per bank, manifolds as tubes from each port. A block-workshop block will get a model for free.

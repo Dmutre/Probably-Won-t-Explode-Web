@@ -58,5 +58,3 @@ describe('engine behaviour from the GDD', () => {
     expect(torqueAt(curve, curve.redlineRpm + 1)).toBe(0)
   })
 })
-
-describe.todo('vehicle results match the reference model (stage 2)')

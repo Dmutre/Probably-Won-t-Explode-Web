@@ -9,9 +9,11 @@ import type {
   PartCatalog,
   StandModel,
 } from '../sim/types'
+import type { VehicleData } from '../sim/vehicle'
 import blocksJson from './blocks.json'
 import modelJson from './model.json'
 import partsJson from './parts.json'
+import vehicleJson from './vehicle.json'
 
 // JSON imports widen literals (`"petrol"` becomes `string`), so the shapes are asserted here once
 // and checked at runtime by tests/data.test.ts.
@@ -23,6 +25,9 @@ export const gameData: GameData = {
   fuels: modelJson.fuels satisfies GameData['fuels'],
   environment: modelJson.environment satisfies Environment,
 }
+
+/** Bodies, gearboxes, drive, wheels, brakes and surfaces: the vehicle side of the game (stage 2). */
+export const vehicleData = vehicleJson as VehicleData
 
 /** Text keys of a part, looked up by slot and id. */
 export function partText(

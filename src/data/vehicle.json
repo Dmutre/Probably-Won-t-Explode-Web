@@ -1,0 +1,61 @@
+{
+  "bodies": {
+    "buggy": { "massKg": 450, "wheelRadiusM": 0.3, "dragAreaM2": 0.9, "cargoCapacityKg": 100 },
+    "pickup": { "massKg": 1300, "wheelRadiusM": 0.36, "dragAreaM2": 1.1, "cargoCapacityKg": 800 },
+    "truck": { "massKg": 2600, "wheelRadiusM": 0.45, "dragAreaM2": 3.5, "cargoCapacityKg": 3000 }
+  },
+  "gearboxes": {
+    "road": { "ratios": [3.5, 2.0, 1.35, 1.0, 0.8], "finalDrive": 3.9 },
+    "short": { "ratios": [3.2, 2.1, 1.5, 1.15], "finalDrive": 4.4 },
+    "low": { "ratios": [6.5, 3.6, 2.1, 1.35, 1.0], "finalDrive": 4.6 }
+  },
+  "drives": {
+    "twoWheel": { "drivetrainEfficiency": 0.88, "drivenWeightShare": 0.55, "extraMassKg": 0 },
+    "fourByFour": { "drivetrainEfficiency": 0.8, "drivenWeightShare": 1.0, "extraMassKg": 100 }
+  },
+  "wheels": {
+    "small": { "radiusMultiplier": 0.85, "extraMassKg": -20, "clearanceMultiplier": 0.85 },
+    "std": { "radiusMultiplier": 1.0, "extraMassKg": 0, "clearanceMultiplier": 1.0 },
+    "large": { "radiusMultiplier": 1.2, "extraMassKg": 40, "clearanceMultiplier": 1.25 }
+  },
+  "brakes": {
+    "drum": {
+      "thermalMassKjPerK": 7.4,
+      "fadeTempC": 300,
+      "failTempC": 450,
+      "coolingKwPerK": 0.05,
+      "friction": 0.7
+    },
+    "disc": {
+      "thermalMassKjPerK": 9.2,
+      "fadeTempC": 450,
+      "failTempC": 650,
+      "coolingKwPerK": 0.1,
+      "friction": 0.9
+    },
+    "sport": {
+      "thermalMassKjPerK": 11.0,
+      "fadeTempC": 600,
+      "failTempC": 800,
+      "coolingKwPerK": 0.18,
+      "friction": 1.1
+    }
+  },
+  "surfaces": {
+    "asphalt": { "rollingResistance": 0.015, "grip": 0.8 },
+    "flatDirt": { "rollingResistance": 0.025, "grip": 0.8 },
+    "brokenRoad": { "rollingResistance": 0.037, "grip": 0.8 },
+    "steepDirt": { "rollingResistance": 0.037, "grip": 0.6 },
+    "softSand": { "rollingResistance": 0.2, "grip": 0.4 }
+  },
+  "model": {
+    "halfAirDensityKgPerM3": 0.6,
+    "minEngineRpm": 1000,
+    "stepS": 0.05,
+    "maxTimeS": 90,
+    "settledAccelerationMPerS2": 0.005,
+    "gradeSampleSpeedsMs": [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5],
+    "maxGradeSine": 0.99,
+    "fadedFrictionShare": 0.4
+  }
+}

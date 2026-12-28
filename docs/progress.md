@@ -20,10 +20,15 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 **The stage is done when** an engine is assembled with clicks, starts, shows a graph and blows up.
 
+## Ready for stage 2
+
+- `src/sim/vehicle.ts` and `src/sim/brakes.ts`: top speed, 0–60, steepest climb, brake heat and stopping distance, matching every vehicle and brake fixture. Quest 1–6 thresholds are tests in `tests/quests.test.ts`.
+- `src/data/vehicle.json`: bodies, gearboxes, drive, wheels, brakes, surfaces. Tyres are not modelled yet (grip comes from the surface).
+- Next: a test level to try the stand and the vehicle numbers together.
+
 ## Known issues
 
-- No engine sound yet (GDD: synthesized from rpm, stage 5).
-- Models: second pass done (real block, manifolds, turbo, radiator, x-ray pistons). Still missing: part install animation, bevelled edges, textures-free details (bolts, stickers), garage dressing.
+- Models: second pass done (real block, manifolds, turbo, radiator, x-ray pistons, install animation). Still missing: bevelled edges, small details (bolts, stickers), garage dressing.
 - Part changes show their exact effect on every option, not only on hover.
 - Moving parts to a bigger block keeps a small radiator (e.g. V8 with radiator S starts at reliability 0). Intended as a lesson, but check it in playtests.
 
@@ -35,7 +40,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 ## Later
 
-- Model polish, in order: part install animation (part drops into its socket), bevelled edges on blocks and covers, small details (bolts, oil cap, stickers), engine sound from rpm, more garage props (Grandpa's notes on napkins, shelves)
+- Model polish, in order: bevelled edges on blocks and covers, small details (bolts, oil cap, stickers), more garage props (Grandpa's notes on napkins, shelves)
 
 - Block workshop
 - Turbine engines

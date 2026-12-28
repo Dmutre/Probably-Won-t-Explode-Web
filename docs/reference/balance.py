@@ -94,7 +94,7 @@ def vehicle(eng, body, gearbox, awd=False, cargo=0, rolling=0.015, grip=0.8, whe
     eff, driven = (0.80, 1.0) if awd else (0.88, 0.55)
 
     def force(v):
-        best = max(eng["torque"](max(1000, v / radius * g * final * 9.549)) * g * final * eff / radius for g in gears)
+        best = max(eng["torque"](max(1000, v / radius * g * final * 60 / (2 * math.pi))) * g * final * eff / radius for g in gears)
         return min(best, grip * mass * 9.81 * driven)
 
     def drag(v):
