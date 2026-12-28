@@ -1,0 +1,26 @@
+# Decisions
+
+Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
+
+## 2026-12-28 (project setup)
+
+- **All docs and code are in English.** The design was drafted in Ukrainian; it was translated during setup. Player-facing text stays bilingual (en, uk) in `src/i18n`.
+- **`balance.py` exports JSON fixtures.** `npm run fixtures` writes `tests/fixtures/balance.json`; Vitest compares `src/sim` against it, so tests don't need Python. Regenerate the fixtures and commit them whenever the reference model changes.
+- **GDD tables now name every part they assume.** Several tables gave numbers without saying which pistons, radiator or gearbox were installed, so they didn't match the model. Fixed: the big-turbo example uses standard pistons and radiator M (142 kW; with old pistons it would be 121 kW), the empty truck uses a low gearbox (44 km/h and 6%; with a road gearbox it would be 40 km/h and 1.5%), 4×4 buggy 0–60 is 13.9 s, and a 4×4 buggy with the Rattler doesn't move in sand.
+- **TypeScript 7, Vite 8, Vitest 5.** The current versions at setup; React 19 and Fiber 9 are required by react-three-rapier 2.
+- **Hovering a part shows exact numbers** ("+50 N·m, −37 reliability"), as the GDD already describes. This closes the open question "exact numbers or just arrows".
+- **Part ids follow `balance.py`.** Blocks: `single`, `inline4`, `diesel4`, `v8`. Pistons: `old`, `std`, `forged`. Cams: `low`, `uni`, `sport`. Boost: `none`, `small`, `big`. Cooling: `S`, `M`, `L`. Gearboxes: `road`, `short`, `low`. Bodies: `buggy`, `pickup`, `truck`.
+
+## 2026-12-28 (design)
+
+- **The garage works as a menu.** The player sees the stand or the vehicle straight away and doesn't walk around.
+- **You don't leave the vehicle in the world.** Parts are picked up by driving up to them. This may be revisited later.
+- **Parts don't wear out over time.** They break only from overload or overheating.
+- **PC only.** Keyboard and mouse or a gamepad.
+- **The setting is a fictional country.** Working name Boltovia.
+- **The demo is a browser game.** Easy to share as a link, and the stack is familiar. The full game may move to another engine.
+- **4 ready-made engine blocks.** The block workshop comes after the demo. A block is described by parameters from the start, and its model is built from sections.
+- **Drive and suspension are one "running gear" unit.** 4×4: +100 kg and efficiency 0.80 instead of 0.88, so it hurts a weak engine.
+- **Stats are not saved.** They are computed from the parts list, so balance changes never break saves.
+- **Grandpa's bender stays backstory.** We joke about the consequences, not about drinking.
+- **Driving uses Rapier and our own formulas.** We don't take the ready `car.js` from the Mint plugin because it ignores engine torque.
