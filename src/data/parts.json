@@ -94,7 +94,7 @@
       "descKey": "part.plugs.sparkWorn.desc",
       "price": 2,
       "fuels": ["petrol"],
-      "bmepMultiplier": 1.0,
+      "bmepMultiplier": 0.95,
       "isWorn": true
     },
     "sparkNew": {
@@ -110,7 +110,7 @@
       "descKey": "part.plugs.glowWorn.desc",
       "price": 3,
       "fuels": ["diesel"],
-      "bmepMultiplier": 1.0,
+      "bmepMultiplier": 0.95,
       "isWorn": true
     },
     "glowNew": {
@@ -136,8 +136,8 @@
       "descKey": "part.fuelSystem.injector.desc",
       "price": 110,
       "fuels": ["petrol"],
-      "bmepMultiplier": 1.0,
-      "consumptionMultiplier": 1.0
+      "bmepMultiplier": 1.04,
+      "consumptionMultiplier": 0.9
     },
     "injectionPump": {
       "nameKey": "part.fuelSystem.injectionPump.name",
@@ -160,8 +160,8 @@
       "nameKey": "part.exhaust.straightPipe.name",
       "descKey": "part.exhaust.straightPipe.desc",
       "price": 35,
-      "bmepMultiplier": 1.0,
-      "loudnessDb": 0
+      "bmepMultiplier": 1.03,
+      "loudnessDb": 10
     }
   }
 }

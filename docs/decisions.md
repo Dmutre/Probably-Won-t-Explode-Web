@@ -6,6 +6,7 @@ Add new decisions at the top: what was decided, why, date. Never delete old ones
 
 - **Ids for the remaining engine slots.** Plugs: `sparkWorn`, `sparkNew`, `glowWorn`, `glowNew`. Fuel system: `carburettor`, `injector`, `injectionPump`. Exhaust: `muffler`, `straightPipe`. A part's `fuels` list says which blocks take it (absent = any).
 - **Model constants live in `src/data/model.json`**, physical constants (7.96 N·m per bar·L, 9549) in `src/sim/constants.ts` with their derivation.
+- **Plugs, fuel system and exhaust scale BMEP.** Worn plugs ×0.95, injector ×1.04 (consumption ×0.9), straight pipe ×1.03 (+10 dB). They are physical efficiencies, not bonuses, and are in `balance.py` too. Fuel consumption is stored but not used until fuel exists in stage 3.
 - **Placeholder prices** in `parts.json`; tuned in stage 3.
 
 ## 2026-12-28 (wheels, brakes, physics)

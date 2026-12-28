@@ -6,7 +6,7 @@ import { referenceBuild } from './referenceBuild'
 
 const PRECISION = 3
 
-function describeBuild(build: Record<string, string>): string {
+function describeBuild(build: Readonly<Record<string, string | undefined>>): string {
   return Object.values(build).join(' ')
 }
 
@@ -41,6 +41,16 @@ describe('engine behaviour from the GDD', () => {
   it('forged pistons and radiator L make the same build reliable again', () => {
     const build = { block: 'inline4', boost: 'big', cam: 'sport', pistons: 'forged', cooling: 'L' }
     expect(stats(build).reliability).toBeGreaterThan(80)
+  })
+
+  it('worn spark plugs cost torque', () => {
+    const worn = stats({ block: 'inline4', plugs: 'sparkWorn' })
+    expect(worn.peakTorqueNm).toBeLessThan(stats({ block: 'inline4' }).peakTorqueNm)
+  })
+
+  it('injection and a straight pipe add torque', () => {
+    const tuned = stats({ block: 'inline4', fuelSystem: 'injector', exhaust: 'straightPipe' })
+    expect(tuned.peakTorqueNm).toBeGreaterThan(stats({ block: 'inline4' }).peakTorqueNm)
   })
 
   it('torque is zero past the redline', () => {

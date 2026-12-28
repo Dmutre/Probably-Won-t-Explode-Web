@@ -7,7 +7,7 @@ A simplified physical model; every number in the GDD was computed with it.
 Every effect is a physical formula in SI units (see GDD, pillar 5). Simplifications
 are listed in SIMPLIFICATIONS below. `src/sim` must
 produce the same results (see tests/fixtures/balance.json, regenerated with
-`npm run fixtures`). Spark plugs, fuel system and exhaust are not modelled yet.
+`npm run fixtures`). Spark plugs, fuel system and exhaust change BMEP (combustion and breathing efficiency).
 """
 import json
 import math
@@ -24,6 +24,11 @@ PISTONS = {"old": (11, 0.85), "std": (15, 1.0), "forged": (22, 1.15)}  # pressur
 CAMS = {"low": (1.05, 0.75), "uni": (1.0, 1.0), "sport": (0.97, 1.35)}  # torque multiplier, peak rpm shift
 BOOST = {"none": 0.0, "small": 0.5, "big": 1.0}
 COOLING = {"S": 45, "M": 100, "L": 200}  # kW the radiator can shed
+# BMEP multipliers. Worn plugs burn the mixture incompletely; injection mixes it better;
+# a straight pipe has less back-pressure, so the cylinders breathe a little better.
+PLUGS = {"sparkWorn": 0.95, "sparkNew": 1.0, "glowWorn": 0.95, "glowNew": 1.0}
+FUEL_SYSTEMS = {"carburettor": (1.0, 1.0), "injector": (1.04, 0.9), "injectionPump": (1.0, 1.0)}  # BMEP ×, consumption ×
+EXHAUSTS = {"muffler": (1.0, 0), "straightPipe": (1.03, 10)}  # BMEP ×, extra loudness (dB)
 BODIES = {"buggy": (450, 0.30, 0.9), "pickup": (1300, 0.36, 1.1), "truck": (2600, 0.45, 3.5)}  # kg, wheel radius (m), CdA
 GEARBOXES = {
     "road": ([3.5, 2.0, 1.35, 1.0, 0.8], 3.9),
@@ -41,16 +46,20 @@ SIMPLIFICATIONS = """
 - Rotating mass of wheels and drivetrain is ignored in acceleration.
 - All braking energy goes into the brakes (no engine braking, no air drag while braking).
 - Brakes are one lumped thermal mass that cools by Newton's law of cooling.
+- Plugs, fuel system and exhaust scale BMEP by a constant factor at every rpm.
 - Brake fade is linear between the fade and failure temperatures, down to 40% friction.
 """
 
 
-def engine(block, pistons="std", cam="uni", boost="none", cooling="M"):
+def engine(block, pistons="std", cam="uni", boost="none", cooling="M", plugs=None, fuel_system=None, exhaust="muffler"):
     fuel, litres, mass, max_rpm, base, peak = BLOCKS[block]
+    plugs = plugs or ("glowNew" if fuel == "diesel" else "sparkNew")
+    fuel_system = fuel_system or ("injectionPump" if fuel == "diesel" else "carburettor")
+    breathing = PLUGS[plugs] * FUEL_SYSTEMS[fuel_system][0] * EXHAUSTS[exhaust][0]
     limit, rpm_mult = PISTONS[pistons]
     limit *= 1.25 if fuel == "diesel" else 1
     redline = max_rpm * rpm_mult
-    bmep = base * CAMS[cam][0] * (1 + 0.85 * BOOST[boost])
+    bmep = base * CAMS[cam][0] * breathing * (1 + 0.85 * BOOST[boost])
     peak = min(peak * CAMS[cam][1], redline * 0.8)
     if boost == "big":
         peak = min(peak * 1.15, redline * 0.8)
@@ -171,6 +180,13 @@ ENGINE_CASES = [
     dict(block=b, pistons=p, cam=c, boost=t, cooling=k)
     for b in BLOCKS for p in PISTONS for c in CAMS for t in BOOST for k in COOLING
 ]
+ENGINE_CASES += [
+    dict(block=b, plugs=p) for b, p in [("single", "sparkWorn"), ("inline4", "sparkWorn"), ("diesel4", "glowWorn")]
+] + [
+    dict(block=b, fuel_system="injector", exhaust=e) for b in ("inline4", "v8") for e in EXHAUSTS
+] + [
+    dict(block="inline4", boost="big", pistons="forged", cooling="L", fuel_system="injector", exhaust="straightPipe"),
+]
 VEHICLE_CASES = [
     dict(engine=dict(block="single", pistons="old", cooling="S"), body="buggy", gearbox="road", cargo=60, rolling=0.025),
     dict(engine=dict(block="single", pistons="old", cooling="S"), body="buggy", gearbox="road"),
@@ -209,7 +225,8 @@ CURVE_RPM = list(range(1000, 8001, 500))
 def engine_fixture(case):
     e = engine(**case)
     stats = {k: v for k, v in e.items() if k != "torque"}
-    return {"build": case, "stats": stats, "curve": [[n, e["torque"](n)] for n in CURVE_RPM]}
+    build = {("fuelSystem" if k == "fuel_system" else k): v for k, v in case.items()}  # TypeScript naming
+    return {"build": build, "stats": stats, "curve": [[n, e["torque"](n)] for n in CURVE_RPM]}
 
 
 def vehicle_fixture(case):

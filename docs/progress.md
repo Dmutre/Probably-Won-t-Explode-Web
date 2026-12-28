@@ -1,7 +1,7 @@
 # Progress
 
 **Current stage:** 1, test stand. Engine simulation matches the reference model.
-**Next step:** task 1.4 in `docs/stages/stage-1.md` (spark plugs, fuel system, exhaust).
+**Next step:** task 1.5 in `docs/stages/stage-1.md` (stand simulation).
 
 ## Stage 1
 
@@ -11,7 +11,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - [x] 1.1 Types and data: 4 blocks and parts for the seven slots in `src/data`
 - [x] 1.2 `src/sim`: torque, power, heat, load, reliability
 - [x] 1.3 Tests: results match `tests/fixtures/balance.json`
-- [ ] 1.4 Spark plugs, fuel system, exhaust: pick numbers, add them to `balance.py` and `src/sim`
+- [x] 1.4 Spark plugs, fuel system, exhaust: pick numbers, add them to `balance.py` and `src/sim`
 - [ ] 1.5 Stand simulation: throttle, rpm, temperature over time, failure with a cause
 - [ ] 1.6 3D stand: block, highlighted sockets, camera zoom, part picker
 - [ ] 1.7 Running the engine: throttle slider, gauges, torque and power graph
@@ -26,7 +26,7 @@ None.
 
 ## Open questions
 
-- Spark plugs, fuel system and exhaust are not in the model yet. Pick numbers in task 1.4.
+- Spark plug, injector and exhaust numbers are first guesses (BMEP ×0.95 / ×1.04 / ×1.03); check they feel noticeable at the stand.
 - Wheels and brakes (stage 2): brake heat while driving comes from actual speed changes in Rapier, not the fixed stop series in `balance.py`. Check both agree on the quest 5 race.
 - Should the block be shown in cutaway so the pistons are visible? Default: no, revisit after playtests.
 
