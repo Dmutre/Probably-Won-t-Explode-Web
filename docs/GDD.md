@@ -417,23 +417,24 @@ tests/
 1. **`sim` knows nothing about 3D.** A build goes in, stats come out. It can be tested on its own and later moved to another engine.
 2. **Parts and quests are data, not code.** A new part is one entry in JSON.
 3. **Quests are checked by tests.** Each has a build that passes and one that doesn't. A balance change immediately shows what broke.
+4. **Every effect is a formula.** Physics in SI units, no hidden bonuses; each simplification is listed in the reference model.
 
 ## After the demo
 
-In the demo, jobs are simple: speed, power, pulling force and off-road ability. Later come conditions where the same vehicle behaves differently.
+In the demo, jobs are simple: speed, power, pulling force, braking and off-road ability. Later come conditions where the same vehicle behaves differently.
 
 | Mechanic | How it works | What it changes in the build |
 | --- | --- | --- |
-| Heat | The radiator cools worse | Bigger radiator or less boost |
+| Heat | The radiator and the brakes cool worse | Bigger radiator, less boost, better brakes |
 | Frost | The engine is hard to start, especially a diesel | New plugs, better battery, preheater |
 | Rain and snow | Less grip | Tyres, 4×4 |
-| Mountains | Thinner air, naturally aspirated engines weaken | The turbo becomes more useful |
+| Mountains | Thinner air, naturally aspirated engines weaken; long descents heat the brakes | The turbo becomes more useful; disc or sport brakes |
 | Long trips | The engine runs under load for a long time and heats up, fuel runs out | Reliability matters more than power |
 | Breakdown on the road | You repair with what you brought | Spare-parts space versus mass |
 
 First big trip: several days through all zones without returning to the garage. Here reliability 63 and reliability 95 finally feel like two different games.
 
-To avoid a rewrite later, the engine formulas take air temperature and altitude as inputs from the start. In the demo these values are constants.
+To avoid a rewrite later, the engine and brake formulas take air temperature and altitude as inputs from the start. In the demo these values are constants.
 
 ## Stages and requirements
 
@@ -464,7 +465,7 @@ The demo will take roughly 16 weeks at 20 hours a week. This is a rough estimate
 
 | Risk | What we do |
 | --- | --- |
-| Driving isn't fun | Stage 2 comes before the world and quests; more arcade than realism |
+| Driving isn't fun | Stage 2 comes before the world and quests; more arcade than realism in the controls, real formulas underneath |
 | 3D models eat time | Ready packs, one style, shared parts for all engines |
 | Scope grows | New ideas go to the "Later" list, not the current stage |
 | Slow in the browser | Small map, low-poly, performance check at every stage |

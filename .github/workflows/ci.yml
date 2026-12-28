@@ -24,6 +24,7 @@ jobs:
         run: |
           python docs/reference/balance.py --json > /tmp/balance.json
           diff -q /tmp/balance.json tests/fixtures/balance.json
+      - run: npm run lint
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

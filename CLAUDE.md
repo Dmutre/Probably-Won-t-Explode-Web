@@ -17,7 +17,7 @@ Read only what the task needs.
 
 ## Stack
 
-TypeScript 7 strict, React 19, React Three Fiber 9, drei 10, react-three-rapier 2, Zustand 5, Vite 8, Vitest 5, IndexedDB (`idb`). No server.
+TypeScript 7 strict, Biome (lint + format), React 19, React Three Fiber 9, drei 10, react-three-rapier 2, Zustand 5, Vite 8, Vitest 5, IndexedDB (`idb`). No server.
 
 ## Commands
 
@@ -25,12 +25,14 @@ TypeScript 7 strict, React 19, React Three Fiber 9, drei 10, react-three-rapier 
 - `npm test`: unit tests (Vitest)
 - `npm run typecheck`: type check
 - `npm run build`: production build to `dist/`
-- `npm run check`: all three; run before finishing any task
+- `npm run lint` / `npm run format`: Biome lint, and format with import sorting
+- `npm run check`: lint, types, tests, build; run before finishing any task
 - `npm run fixtures`: regenerate `tests/fixtures/balance.json` after changing `balance.py` (needs Python 3)
 - `python docs/reference/balance.py`: print reference stats and quest checks
 
 ## Rules
 
+- Code style: follow the `code-style` skill (`.claude/skills/code-style/SKILL.md`). Physical quantities carry units in their names (`massKg`, `speedKmh`).
 - `src/sim` is pure functions: no React, Three.js, DOM, time or randomness. Time comes in as an argument.
 - Parts, bodies and quests live in `src/data/*.json`. No balance numbers in code.
 - Every quest has a test: a build that passes and one that fails.

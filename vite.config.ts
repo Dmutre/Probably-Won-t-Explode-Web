@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite'
+
 import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
 
 // `base: './'` keeps the static build portable for GitHub Pages and itch.io.
 export default defineConfig({

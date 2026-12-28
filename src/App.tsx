@@ -1,5 +1,5 @@
-import { Canvas } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
+import { Canvas } from '@react-three/fiber'
 import { useT } from './i18n'
 import { palette } from './ui/palette'
 
