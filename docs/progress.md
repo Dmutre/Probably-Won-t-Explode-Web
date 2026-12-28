@@ -1,7 +1,7 @@
 # Progress
 
-**Current stage:** 1, test stand. Engine and stand simulation done and tested; no 3D or UI yet.
-**Next step:** task 1.6 in `docs/stages/stage-1.md` (3D stand).
+**Current stage:** 1, test stand. The stand is playable: build an engine with clicks, run it, read the graph, blow it up.
+**Next step:** task 1.9: deploy a build and let 5–10 people play (deploying to GitHub Pages needs the owner's go-ahead).
 
 ## Stage 1
 
@@ -13,16 +13,19 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - [x] 1.3 Tests: results match `tests/fixtures/balance.json`
 - [x] 1.4 Spark plugs, fuel system, exhaust: pick numbers, add them to `balance.py` and `src/sim`
 - [x] 1.5 Stand simulation: throttle, rpm, temperature over time, failure with a cause
-- [ ] 1.6 3D stand: block, highlighted sockets, camera zoom, part picker
-- [ ] 1.7 Running the engine: throttle slider, gauges, torque and power graph
-- [ ] 1.8 Explosion with a clear cause
+- [x] 1.6 3D stand: block, highlighted sockets, camera zoom, part picker
+- [x] 1.7 Running the engine: throttle slider, gauges, torque and power graph
+- [x] 1.8 Explosion with a clear cause
 - [ ] 1.9 Let 5–10 people play and record feedback
 
 **The stage is done when** an engine is assembled with clicks, starts, shows a graph and blows up.
 
 ## Known issues
 
-None.
+- No engine sound yet (GDD: synthesized from rpm, stage 5).
+- The V8's tilted banks look rough; the block model is placeholder low-poly.
+- Part changes show their exact effect on every option, not only on hover.
+- Moving parts to a bigger block keeps a small radiator (e.g. V8 with radiator S starts at reliability 0). Intended as a lesson, but check it in playtests.
 
 ## Open questions
 

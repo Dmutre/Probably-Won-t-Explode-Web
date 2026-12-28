@@ -2,6 +2,14 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-28 (stage 1: stand UI)
+
+- **No `backdrop-filter` on panels.** Blur over the WebGL canvas made frames extremely slow under software rendering and would hurt weak laptops; panels are near-opaque instead.
+- **After an explosion the broken part's slot is emptied** and its picker opens; the stand resets for free.
+- **Dev builds expose `window.standStore`** so scripts and agents can drive the stand (headless screenshots, quick checks) without clicking 3D sockets. Not present in production builds.
+- **Biome's DOM a11y rules are off for `src/garage`**: React Three Fiber meshes are not DOM elements.
+- **CSS colours come from `palette.ts`** as CSS variables set in `main.tsx`.
+
 ## 2026-12-28 (stage 1: engine simulation)
 
 - **Ids for the remaining engine slots.** Plugs: `sparkWorn`, `sparkNew`, `glowWorn`, `glowNew`. Fuel system: `carburettor`, `injector`, `injectionPump`. Exhaust: `muffler`, `straightPipe`. A part's `fuels` list says which blocks take it (absent = any).

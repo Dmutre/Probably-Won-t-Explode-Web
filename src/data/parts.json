@@ -89,14 +89,6 @@
     }
   },
   "plugs": {
-    "sparkWorn": {
-      "nameKey": "part.plugs.sparkWorn.name",
-      "descKey": "part.plugs.sparkWorn.desc",
-      "price": 2,
-      "fuels": ["petrol"],
-      "bmepMultiplier": 0.95,
-      "isWorn": true
-    },
     "sparkNew": {
       "nameKey": "part.plugs.sparkNew.name",
       "descKey": "part.plugs.sparkNew.desc",
@@ -105,11 +97,11 @@
       "bmepMultiplier": 1.0,
       "isWorn": false
     },
-    "glowWorn": {
-      "nameKey": "part.plugs.glowWorn.name",
-      "descKey": "part.plugs.glowWorn.desc",
-      "price": 3,
-      "fuels": ["diesel"],
+    "sparkWorn": {
+      "nameKey": "part.plugs.sparkWorn.name",
+      "descKey": "part.plugs.sparkWorn.desc",
+      "price": 2,
+      "fuels": ["petrol"],
       "bmepMultiplier": 0.95,
       "isWorn": true
     },
@@ -120,6 +112,14 @@
       "fuels": ["diesel"],
       "bmepMultiplier": 1.0,
       "isWorn": false
+    },
+    "glowWorn": {
+      "nameKey": "part.plugs.glowWorn.name",
+      "descKey": "part.plugs.glowWorn.desc",
+      "price": 3,
+      "fuels": ["diesel"],
+      "bmepMultiplier": 0.95,
+      "isWorn": true
     }
   },
   "fuelSystem": {

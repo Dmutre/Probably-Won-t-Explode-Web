@@ -1,5 +1,6 @@
 // Engine and vehicle simulation: pure functions only, no React, Three.js, DOM, time or randomness.
 // Reference model: docs/reference/balance.py.
+export * from './build'
 export * from './compatibility'
 export * from './engine'
 export * from './stand'

@@ -1,7 +1,9 @@
+import type { TextKey } from '../i18n'
 import type {
   BlockId,
   BlockSpec,
   EngineModel,
+  EngineSlot,
   Environment,
   GameData,
   PartCatalog,
@@ -19,4 +21,17 @@ export const gameData: GameData = {
   engineModel: modelJson.engineModel satisfies EngineModel,
   standModel: modelJson.stand satisfies StandModel,
   environment: modelJson.environment satisfies Environment,
+}
+
+/** Text keys of a part, looked up by slot and id. */
+export function partText(
+  slot: EngineSlot,
+  part: string,
+): { readonly nameKey: TextKey; readonly descKey: TextKey } {
+  const catalog: Readonly<Record<string, { readonly nameKey: string; readonly descKey: string }>> =
+    gameData.parts[slot]
+  const spec = catalog[part]
+  if (!spec) throw new Error(`Unknown ${slot} part: ${part}`)
+  // Every key is checked against both dictionaries by tests/data.test.ts.
+  return { nameKey: spec.nameKey as TextKey, descKey: spec.descKey as TextKey }
 }

@@ -1,0 +1,130 @@
+import { create } from 'zustand'
+import { gameData } from '../data'
+import {
+  completeBuild,
+  type EngineSlot,
+  type EngineStats,
+  engineStats,
+  moveToBlock,
+  type SlotPartId,
+  type StandBuild,
+  type StandInput,
+  type StandState,
+  startEngine,
+  stepStand,
+  stopEngine,
+  stoppedStand,
+  withPart,
+} from '../sim'
+import type { BlockId } from '../sim/types'
+
+const { standModel, environment } = gameData
+
+// The Rattler as Grandpa left it: old pistons, small radiator. The player's first engine.
+const STARTER_BUILD: StandBuild = {
+  block: 'single',
+  pistons: 'old',
+  cam: 'uni',
+  plugs: 'sparkNew',
+  fuelSystem: 'carburettor',
+  boost: 'none',
+  exhaust: 'muffler',
+  cooling: 'S',
+}
+
+type StandStore = {
+  readonly build: StandBuild
+  /** Null while a slot is empty: the engine can't start then. */
+  readonly stats: EngineStats | null
+  /** Stats of the build before the last change, drawn dashed on the graph. */
+  readonly previousStats: EngineStats | null
+  readonly stand: StandState
+  readonly input: StandInput
+  readonly selectedSlot: EngineSlot | null
+  /** Counts failures so effects can restart for each new one. */
+  readonly failureCount: number
+
+  readonly selectSlot: (slot: EngineSlot | null) => void
+  readonly installPart: <S extends EngineSlot>(slot: S, part: SlotPartId[S]) => void
+  readonly selectBlock: (block: BlockId) => void
+  readonly start: () => void
+  readonly stop: () => void
+  readonly setThrottle: (throttle: number) => void
+  readonly setDynoLoad: (dynoLoad: number) => void
+  readonly tick: (dtS: number) => void
+  /** After a failure: the broken part is removed and the stand is reset. Testing is free. */
+  readonly clearFailure: () => void
+}
+
+function statsOf(build: StandBuild): EngineStats | null {
+  const complete = completeBuild(build)
+  return complete ? engineStats(complete, gameData, environment) : null
+}
+
+export const useStandStore = create<StandStore>((set, get) => {
+  const changeBuild = (build: StandBuild) => {
+    const { stats, stand } = get()
+    set({
+      build,
+      stats: statsOf(build),
+      previousStats: stats ?? get().previousStats,
+      stand: stopEngine(stand),
+    })
+  }
+
+  return {
+    build: STARTER_BUILD,
+    stats: statsOf(STARTER_BUILD),
+    previousStats: null,
+    stand: stoppedStand(environment),
+    input: { throttle: 0, dynoLoad: 1 },
+    selectedSlot: null,
+    failureCount: 0,
+
+    selectSlot: (slot) => set({ selectedSlot: slot }),
+    installPart: (slot, part) => {
+      const { build, stand } = get()
+      if (stand.failure || build[slot] === part) return
+      changeBuild(withPart(build, slot, part))
+    },
+    selectBlock: (block) => {
+      const { build, stand } = get()
+      if (stand.failure || build.block === block) return
+      changeBuild(moveToBlock(build, block, gameData))
+    },
+    start: () => {
+      const { stats, stand } = get()
+      if (stats) set({ stand: startEngine(stand, standModel) })
+    },
+    stop: () => set({ stand: stopEngine(get().stand), input: { ...get().input, throttle: 0 } }),
+    setThrottle: (throttle) => set({ input: { ...get().input, throttle } }),
+    setDynoLoad: (dynoLoad) => set({ input: { ...get().input, dynoLoad } }),
+    tick: (dtS) => {
+      const { stats, stand, input, failureCount } = get()
+      if (!stats || (!stand.isRunning && stand.coolantTempC <= environment.airTempC)) return
+      const next = stepStand(stand, input, dtS, stats, standModel, environment)
+      const hasFailed = next.failure !== null && stand.failure === null
+      set({
+        stand: next,
+        failureCount: hasFailed ? failureCount + 1 : failureCount,
+        input: hasFailed ? { ...input, throttle: 0 } : input,
+      })
+    },
+    clearFailure: () => {
+      const { build, stand } = get()
+      if (!stand.failure) return
+      const broken = withPart(build, stand.failure.brokenSlot, null)
+      set({
+        build: broken,
+        stats: statsOf(broken),
+        stand: stoppedStand(environment),
+        selectedSlot: stand.failure.brokenSlot,
+      })
+    },
+  }
+})
+
+// Dev builds expose the store so scripts and agents can drive the stand without clicking 3D sockets.
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  Object.assign(window, { standStore: useStandStore })
+}
