@@ -41,3 +41,14 @@ describe('game data', () => {
     }
   })
 })
+
+describe('sound data', () => {
+  it('every block has a sound profile with a known starter recording', async () => {
+    const { engineSoundProfiles, starterSamples } = await import('../src/audio/profiles')
+    for (const block of Object.keys(gameData.blocks)) {
+      const profile = engineSoundProfiles[block as keyof typeof engineSoundProfiles]
+      expect(profile, block).toBeDefined()
+      expect(Object.keys(starterSamples)).toContain(profile.starter.sample)
+    }
+  })
+})

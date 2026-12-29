@@ -17,6 +17,7 @@ export function EngineAudio() {
       throttle: input.throttle,
       cylinders: gameData.blocks[build.block].cylinders,
       isRunning: stand.isRunning,
+      block: build.block,
       isCranking: isCranking(stand),
       idleRpm: gameData.standModel.idleRpm,
       exhaustLoudnessDb: stats?.exhaustLoudnessDb ?? 0,

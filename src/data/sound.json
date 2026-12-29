@@ -1,0 +1,62 @@
+{
+  "starterSamples": {
+    "light": {
+      "url": "audio/engine-start.wav",
+      "crankLoopStartS": 0.2,
+      "crankLoopEndS": 0.9,
+      "catchAtS": 0.95
+    },
+    "heavy": {
+      "url": "audio/engine-start-heavy.wav",
+      "crankLoopStartS": 0.2,
+      "crankLoopEndS": 0.9,
+      "catchAtS": 0.95
+    }
+  },
+  "engines": {
+    "single": {
+      "harmonics": [1, 0.7, 0.5, 0.35, 0.25, 0.18, 0.12, 0.08],
+      "lopeDepth": 0.15,
+      "lopeShareOfFiring": 0.5,
+      "clatter": 0,
+      "clatterHz": 2500,
+      "lowpassBaseHz": 220,
+      "lowpassThrottleHz": 1400,
+      "gain": 1.1,
+      "starter": { "sample": "light", "playbackRate": 1.15, "lowpassHz": 9000, "gain": 0.75 }
+    },
+    "inline4": {
+      "harmonics": [0.5, 1, 0.35, 0.55, 0.2, 0.3, 0.12, 0.15],
+      "lopeDepth": 0.05,
+      "lopeShareOfFiring": 0.25,
+      "clatter": 0,
+      "clatterHz": 2500,
+      "lowpassBaseHz": 400,
+      "lowpassThrottleHz": 2400,
+      "gain": 1,
+      "starter": { "sample": "light", "playbackRate": 1, "lowpassHz": 9000, "gain": 0.9 }
+    },
+    "diesel4": {
+      "harmonics": [1, 0.55, 0.35, 0.25, 0.15, 0.1, 0.08, 0.05],
+      "lopeDepth": 0.08,
+      "lopeShareOfFiring": 0.25,
+      "clatter": 0.07,
+      "clatterHz": 2800,
+      "lowpassBaseHz": 260,
+      "lowpassThrottleHz": 1200,
+      "gain": 1.05,
+      "starter": { "sample": "heavy", "playbackRate": 0.85, "lowpassHz": 2400, "gain": 1 }
+    },
+    "v8": {
+      "harmonics": [1, 0.85, 0.6, 0.4, 0.3, 0.2, 0.12, 0.08],
+      "lopeDepth": 0.4,
+      "lopeShareOfFiring": 0.125,
+      "clatter": 0,
+      "clatterHz": 2500,
+      "lowpassBaseHz": 250,
+      "lowpassThrottleHz": 1800,
+      "gain": 1.15,
+      "starter": { "sample": "heavy", "playbackRate": 1, "lowpassHz": 5000, "gain": 1 }
+    }
+  }
+}
