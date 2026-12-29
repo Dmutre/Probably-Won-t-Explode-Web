@@ -14,7 +14,34 @@ The player builds an engine, puts it into a vehicle and does a job that needs ex
 4. **There is no best build.** A V8 wins the race, but for a water pump it is expensive and pointless.
 5. **Physics follows formulas.** Every behaviour comes from a physical formula in real units: torque, power, heat, traction, drag, braking, energy. A part changes a physical parameter (mass, radius, friction, thermal capacity), never a made-up "+10% speed" bonus. Simplifications are allowed, but each one is named in `docs/reference/balance.py`. If the player asks "why?", the answer is a formula the game can show.
 
-**Demo scope**
+## Vision (2026-12-29): one old man, one car
+
+This narrows the game. **Where a later section disagrees with this one, this one wins**; those sections stay as a store of ideas and numbers. It is a direction, not a task list: basic mechanics come first and have to feel good on their own.
+
+An old mechanic lives in a village. He builds one car with his own hands, takes jobs with it and keeps making it better.
+
+**The loop, 5–10 minutes:** take a job → drive it → get paid → bolt on something better → feel the difference on the next job.
+
+- **One car, never replaced.** It starts as a wheezing Rattler buggy and grows part by part: engine, gearbox, brakes, tyres, later a bigger body. No fleet to manage.
+- **A straight line of jobs.** Each finished job opens the next. Finished ones can be repeated for less money, so nobody gets stuck without cash.
+- **Three kinds of job**, each asking something else of the car and the driver:
+
+| Kind | Example | Tests |
+| --- | --- | --- |
+| Speed | Get the medicine to town before the clinic closes; beat Max | Power, gears, brakes |
+| Haul | Milk, planks, an antenna up the hill | Pulling force, low gears, grip |
+| Careful | A nervous goat, a crate of eggs | Smooth clutch, no stalls, gentle braking |
+
+- **A reward after every job, and a goal always in sight:**
+  - Washers for the job, plus named bonuses for driving well: on time, nothing broken, never stalled, clean shifts.
+  - Every job or two something new opens: a part, a job, a place, a piece of Grandpa's story.
+  - The garage shows the next part and how much is still missing for it.
+  - The car itself is the progress: new parts are visible and audible, and the old hill that stalled the Rattler becomes easy.
+- **Rewards are earned by driving.** No daily streaks, countdowns to come back or random boxes.
+
+Set aside until this works: saved fleets and blueprints, the junkyard lottery, part wear, fuel, the truck, the swamp and the seamless three-zone world.
+
+**Demo scope** (the original, wider plan)
 
 | In | Not in, maybe later |
 | --- | --- |

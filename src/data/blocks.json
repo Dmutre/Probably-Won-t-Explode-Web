@@ -9,6 +9,7 @@
     "baseBmepBar": 8.5,
     "peakTorqueRpm": 3000,
     "inertiaKgM2": 0.05,
+    "stallRpm": 520,
     "thermalMassKjPerK": 30
   },
   "inline4": {
@@ -21,6 +22,7 @@
     "baseBmepBar": 9.5,
     "peakTorqueRpm": 3800,
     "inertiaKgM2": 0.12,
+    "stallRpm": 450,
     "thermalMassKjPerK": 80
   },
   "diesel4": {
@@ -33,6 +35,7 @@
     "baseBmepBar": 8.0,
     "peakTorqueRpm": 2000,
     "inertiaKgM2": 0.2,
+    "stallRpm": 330,
     "thermalMassKjPerK": 110
   },
   "v8": {
@@ -45,6 +48,7 @@
     "baseBmepBar": 9.5,
     "peakTorqueRpm": 3600,
     "inertiaKgM2": 0.25,
+    "stallRpm": 380,
     "thermalMassKjPerK": 150
   }
 }

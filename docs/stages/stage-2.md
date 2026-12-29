@@ -47,6 +47,17 @@ A small map next to the garage, every element answering a question from the GDD:
 - Procedural low-poly buggy (and pickup), built like the engine: data-driven sizes, the engine visible through the hood, wheels sized by the wheel part.
 - Triangle budget: vehicle under 5k (GDD), check the whole scene on a weak laptop.
 
+## 2.8 Clutch and stalling
+
+- A clutch on a held key between two flywheels (engine, car); it bites gradually and can be slipped.
+- The engine stalls below its own rpm, says why, and restarts on the starter key or by rolling.
+- Gears grind without the clutch. The automatic stays as the easy way.
+- Tests for all four engines: dropped at idle they stall, revved first they drive off.
+
+## 2.9 Engine heat and failures while driving
+
+- The stand's temperature and stress run on the road; over-revving after a bad downshift counts.
+
 ## 2.7 Playtest
 
 Let 5–10 people drive the test ground with two or three builds. Record in `docs/progress.md`: does the difference between a Rattler and an inline four, or drums and discs, come across without reading numbers?

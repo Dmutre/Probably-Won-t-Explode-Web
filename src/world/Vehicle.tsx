@@ -8,18 +8,25 @@ import {
 } from '@react-three/rapier'
 import { useEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
+import { playBackfire, playGearGrind, playStall } from '../audio/engineAudio'
 import { gameData, vehicleData } from '../data'
 import { engineTelemetry } from '../garage/motion'
 import {
   type Car,
+  type DriveEvent,
   type DrivetrainState,
+  driveEnvironment,
+  escalationOf,
+  FAILURE_CAUSES,
+  type FailureCause,
   startDrivetrain,
   stepDrivetrain,
+  type Transmission,
   vehicleMassKg,
   wheelRadiusM,
 } from '../sim'
 import { msToKmh, TORQUE_RPM_PER_KW } from '../sim/constants'
-import { useDriveStore, useGameStore } from '../store/gameStore'
+import { type DriveNotice, useDriveStore, useGameStore } from '../store/gameStore'
 import { useStandStore } from '../store/standStore'
 import { BuggyBody } from './BuggyModel'
 import { ChaseCamera } from './ChaseCamera'
@@ -27,7 +34,7 @@ import { carMotion } from './carMotion'
 import { readGamepad } from './gamepad'
 import { Sunlight } from './Sunlight'
 import { isOnGaragePad, rampAt, surfaceAt, testGround } from './testGround'
-import { PEDALS_AT_REST, type Pedals, stepPedals, useHeldKeys, useShiftRequests } from './useDriveKeys'
+import { PEDALS_AT_REST, type Pedals, stepPedals, useHeldKeys, useKeyRequests } from './useDriveKeys'
 import {
   addWheels,
   applyResistance,
@@ -48,6 +55,11 @@ const SPAWN_HEIGHT_M = 0.62
 const LOST_BELOW_M = -10
 const ZERO_TO_60_KMH = 60
 const ACCELERATION_SMOOTHING_PER_S = 6
+const STANDSTILL_MS = 0.5
+const NOTICE_S = 2.5
+/** The engine bay, behind the seat. */
+const ENGINE_AT_Z_M = -0.85
+const ENGINE_ABOVE_M = 0.3
 
 export function Vehicle() {
   const stats = useStandStore((s) => s.stats)
@@ -57,7 +69,7 @@ export function Vehicle() {
   const model = useRef<Group>(null)
   const controller = useRef<DynamicRayCastVehicleController | null>(null)
   const keys = useHeldKeys()
-  const shifts = useShiftRequests()
+  const requests = useKeyRequests()
   const { world, rapier } = useRapier()
 
   const car: Car | null = useMemo(
@@ -76,6 +88,10 @@ export function Vehicle() {
     state: startDrivetrain(airTempC, idleRpm),
     pedals: PEDALS_AT_REST,
     padButtons: { isShiftUp: false, isShiftDown: false, isReset: false },
+    transmission: useGameStore.getState().transmission,
+    notice: null,
+    heardMisfires: 0,
+    noticeUntilS: 0,
     lastVelocity: { forwardMs: 0, verticalMs: 0 },
     runStartS: 0,
     isTiming: false,
@@ -114,7 +130,10 @@ export function Vehicle() {
     )
     chassis.setLinvel({ x: 0, y: 0, z: 0 }, true)
     chassis.setAngvel({ x: 0, y: 0, z: 0 }, true)
-    drive.current.state = startDrivetrain(airTempC, idleRpm)
+    // A broken engine stays broken: only the garage mends it.
+    const { health } = drive.current.state
+    const fresh = startDrivetrain(airTempC, idleRpm)
+    drive.current.state = health.failure ? { ...fresh, health, isRunning: false, engineRpm: 0 } : fresh
     drive.current.pedals = PEDALS_AT_REST
     drive.current.lastVelocity = { forwardMs: 0, verticalMs: 0 }
   }, [resetCount, airTempC, idleRpm])
@@ -149,16 +168,22 @@ export function Vehicle() {
     const padShift = padShiftRequest(d, pad)
     d.pedals = stepPedals(d.pedals, keys.current, pad, dtS)
     const surfaceId = surfaceAt(position.x, position.z)
-    const { engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm } = gameData.standModel
     const { transmission } = useGameStore.getState()
+    takeOverGearbox(d, transmission, motion.forwardMs)
     const step = stepDrivetrain(
       d.state,
-      { throttle: d.pedals.throttle, brake: d.pedals.brake, shift: padShift || shifts.current.take() },
+      {
+        throttle: d.pedals.throttle,
+        brake: d.pedals.brake,
+        clutch: d.pedals.clutch,
+        isStarting: requests.current.takeStart() || d.pedals.isStarting,
+        shift: padShift || requests.current.takeShift(),
+      },
       motion.forwardMs,
       dtS,
       car,
       { cargoKg: car.cargoKg, ...vehicleData.surfaces[surfaceId] },
-      { idleRpm, airTempC, engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm, transmission },
+      driveEnvironment(car.engine, gameData, transmission),
       vehicleData,
       vehicleData.driving,
     )
@@ -172,6 +197,9 @@ export function Vehicle() {
       dtS,
     })
     applyResistance(chassis, step.output.resistanceN, dtS)
+    publishEngineHealth(d, chassis.translation(), motion.forward)
+    carMotion.lugging = step.output.lugging
+    if (step.output.event) announce(d, step.output.event)
 
     // An automatic in reverse brakes with the throttle pedal.
     const isReversing = transmission === 'automatic' && d.state.gear < 0
@@ -213,14 +241,50 @@ export function Vehicle() {
   )
 }
 
+type Point = { readonly x: number; readonly y: number; readonly z: number }
+
 type DriveMemory = {
+  heardMisfires: number
   state: DrivetrainState
   pedals: Pedals
   padButtons: { isShiftUp: boolean; isShiftDown: boolean; isReset: boolean }
+  transmission: Transmission
+  /** A short hint on the dashboard: ground gears, a blocked starter. */
+  notice: DriveNotice | null
+  noticeUntilS: number
   lastVelocity: { forwardMs: number; verticalMs: number }
   runStartS: number
   isTiming: boolean
   timeS: number
+}
+
+/** From the automatic back to the clutch at a stop: into neutral, or the engine would die at once. */
+function takeOverGearbox(d: DriveMemory, transmission: Transmission, speedMs: number) {
+  const isTakingOver = transmission === 'manual' && d.transmission === 'automatic'
+  if (isTakingOver && Math.abs(speedMs) < STANDSTILL_MS) d.state = { ...d.state, gear: 0 }
+  d.transmission = transmission
+}
+
+/** The sound and the hint for what just happened in the drivetrain. */
+function announce(d: DriveMemory, event: DriveEvent) {
+  switch (event) {
+    case 'failed':
+      if (d.state.health.failure) useStandStore.getState().failOnRoad(d.state.health.failure)
+      return
+    case 'stalled':
+      playStall()
+      return
+    case 'caught': // the starter's own sound ends with the engine catching
+      return
+    case 'gearGrind':
+    case 'starterBlocked':
+      if (event === 'gearGrind') playGearGrind()
+      d.notice = event
+      d.noticeUntilS = d.timeS + NOTICE_S
+      return
+    default:
+      event satisfies never
+  }
 }
 
 /** One shift per press of a gamepad's bumper; also handles its reset button. */
@@ -232,6 +296,27 @@ function padShiftRequest(d: DriveMemory, pad: ReturnType<typeof readGamepad>): -
   if (isShiftUp && !before.isShiftUp) return 1
   if (isShiftDown && !before.isShiftDown) return -1
   return 0
+}
+
+/** Steam, smoke and backfires: what the engine's condition looks and sounds like. */
+function publishEngineHealth(d: DriveMemory, at: Point, forward: Point) {
+  const { stress, misfires, failure } = d.state.health
+  Object.assign(carMotion.engine, {
+    x: at.x + forward.x * ENGINE_AT_Z_M,
+    y: at.y + forward.y * ENGINE_AT_Z_M + ENGINE_ABOVE_M,
+    z: at.z + forward.z * ENGINE_AT_Z_M,
+    steam: stress.overheat,
+    smoke: failure ? 1 : Math.max(stress.overpressure, stress.overrev, stress.misfire),
+  })
+  if (Math.floor(misfires) > d.heardMisfires) playBackfire()
+  d.heardMisfires = Math.floor(misfires)
+}
+
+/** The cause that has escalated furthest, or null while the engine is fine. */
+function worstStrain(stress: Readonly<Record<FailureCause, number>>) {
+  const cause = FAILURE_CAUSES.reduce((worst, next) => (stress[next] > stress[worst] ? next : worst))
+  const level = escalationOf(stress[cause], gameData.standModel)
+  return level === 'ok' ? null : { cause, level }
 }
 
 /** Speeds and accelerations for the camera, the driver and the sound. */
@@ -267,13 +352,13 @@ function publishDashboard(
   const speedKmh = msToKmh(Math.abs(speedMs))
   const torqueNm = Math.max(0, d.state.engineTorqueNm)
   Object.assign(engineTelemetry, {
-    rpm: d.state.engineRpm,
+    rpm: Math.abs(d.state.engineRpm),
     // A limiter bounce or a shift unloads the sound, like the real engine.
-    throttle: d.state.isAtLimiter || d.state.shiftingS > 0 ? throttle * 0.3 : throttle,
+    throttle: d.state.limiterCutS > 0 || d.state.shiftingS > 0 ? throttle * 0.3 : throttle,
     powerKw: (torqueNm * d.state.engineRpm) / TORQUE_RPM_PER_KW,
-    isRunning: true,
-    isCranking: false,
-    stress: 0,
+    isRunning: d.state.isRunning || d.state.crankingS > 0,
+    isCranking: d.state.crankingS > 0,
+    stress: carMotion.lugging,
   })
 
   if (speedKmh < 1) {
@@ -291,7 +376,7 @@ function publishDashboard(
   useDriveStore.setState({
     speedKmh,
     gear: d.state.gear,
-    rpm: d.state.engineRpm,
+    rpm: Math.abs(d.state.engineRpm),
     brakeTempC: d.state.brakeTempC,
     surface: ramp ? `ramp${ramp.gradePercent}` : surfaceAt(x, z),
     gradePercent,
@@ -300,5 +385,12 @@ function publishDashboard(
     isOnGaragePad: isOnGaragePad(x, z),
     redlineRpm: car.engine.redlineRpm,
     isAtLimiter: d.state.isAtLimiter,
+    isEngineRunning: d.state.isRunning,
+    isCranking: d.state.crankingS > 0,
+    stallCause: d.state.stallCause,
+    clutchPedal: d.pedals.clutch,
+    coolantTempC: d.state.health.coolantTempC,
+    strain: worstStrain(d.state.health.stress),
+    notice: d.timeS < d.noticeUntilS ? d.notice : null,
   })
 }

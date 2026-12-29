@@ -10,7 +10,7 @@ export type WheelContact = {
   z: number
   /** Past 1 the tyre slides sideways or drags. */
   slipShare: number
-  /** 0–1: how much faster the wheel spins than the car moves. */
+  /** 0–1: how much faster the wheel spins than the car moves; negative when the engine drags it. */
   wheelspin: number
   isLocked: boolean
   surface: SurfaceId
@@ -34,7 +34,11 @@ export const carMotion = {
   sideAccelerationMs2: 0,
   steerRad: 0,
   isBraking: false,
+  /** 0–1: the engine labours at too few revs and shakes the car. */
+  lugging: 0,
   /** Hardest landing not yet heard, as a change of vertical speed; the sound takes it and resets it. */
   bumpMs: 0,
+  /** Where the engine is in the world, and how badly it steams and smokes, 0–1. */
+  engine: { x: 0, y: 0, z: 0, steam: 0, smoke: 0 },
   wheels: [wheelAtRest(), wheelAtRest(), wheelAtRest(), wheelAtRest()] as const,
 }

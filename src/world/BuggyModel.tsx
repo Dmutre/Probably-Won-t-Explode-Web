@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import type { Group, MeshStandardMaterial } from 'three'
 import { Engine } from '../garage/Engine'
 import { Metal, Tube } from '../garage/models/primitives'
+import { engineTelemetry } from '../garage/motion'
 import { palette } from '../ui/palette'
 import { carMotion } from './carMotion'
 
@@ -63,9 +64,30 @@ const FRAME: readonly (readonly V[])[] = [
   ],
 ]
 
+/** What the running engine does to the light body: a tremble at idle, a heave as it labours, a twist on gas. */
+const TREMBLE_RAD = 0.0012
+const LUG_HEAVE_M = 0.014
+const LUG_PITCH_RAD = 0.01
+const GAS_TWIST_RAD = 0.014
+const TWIST_FOLLOW_PER_S = 9
+
 export function BuggyBody() {
+  const body = useRef<Group>(null)
+  const twistRad = useRef(0)
+  useFrame(({ clock }, frameS) => {
+    if (!body.current) return
+    const { isRunning, throttle } = engineTelemetry
+    const { lugging } = carMotion
+    const t = clock.elapsedTime
+    // The crank's torque turns the car the other way round.
+    const target = isRunning ? throttle * GAS_TWIST_RAD : 0
+    twistRad.current += (target - twistRad.current) * (1 - Math.exp(-TWIST_FOLLOW_PER_S * frameS))
+    const tremble = isRunning ? Math.sin(t * 62) * TREMBLE_RAD : 0
+    body.current.position.y = Math.abs(Math.sin(t * 24)) * lugging * LUG_HEAVE_M
+    body.current.rotation.set(Math.sin(t * 24) * lugging * LUG_PITCH_RAD, 0, twistRad.current + tremble)
+  })
   return (
-    <group>
+    <group ref={body}>
       {FRAME.map((points) => (
         <Tube
           key={points.map((p) => p.join(',')).join(';')}

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { gameData } from '../data'
 import {
   completeBuild,
+  type EngineFailure,
   type EngineSlot,
   type EngineStats,
   engineStats,
@@ -57,6 +58,8 @@ type StandStore = {
   readonly setThrottle: (throttle: number) => void
   readonly setDynoLoad: (dynoLoad: number) => void
   readonly tick: (dtS: number) => void
+  /** The engine gave out on the road: the stand holds the wreck until the part is taken out. */
+  readonly failOnRoad: (failure: EngineFailure) => void
   /** After a failure: the broken part is removed and the stand is reset. Testing is free. */
   readonly clearFailure: () => void
 }
@@ -120,6 +123,8 @@ export const useStandStore = create<StandStore>((set, get) => {
         input: hasFailed ? { ...input, throttle: 0 } : input,
       })
     },
+    failOnRoad: (failure) =>
+      set({ stand: { ...stoppedStand(environment), failure }, failureCount: get().failureCount + 1 }),
     clearFailure: () => {
       const { build, stand } = get()
       if (!stand.failure) return

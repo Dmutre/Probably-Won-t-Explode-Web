@@ -12,6 +12,10 @@ Boltovia is small, proud and held together with blue electrical tape. The name r
 - **Coat of arms:** crossed 13 and 17 spanners. The founders lost the 10 mm one.
 - **Money:** washers (шайби). Small ones really have a hole in the middle.
 
+## Who we play
+
+Since 2026-12-29 the player is Grandpa Stepan himself: an old village mechanic with one car he keeps improving (see "Vision" in the GDD). The outline below was written for an heir who inherits the garage; adapt it when jobs get their text.
+
 ## Story outline
 
 Grandpa Stepan was the best mechanic in the district. One day he went on a month-long bender, and everyone decided he had vanished. In that month he built five incredible machines, gave them away to who knows whom, and blew up the garage.

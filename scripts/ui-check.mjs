@@ -2,6 +2,7 @@
 //
 //   npm run dev                      # in another terminal
 //   npm run ui:check [-- <url>]      # default http://localhost:5173/
+//   npm run ui:check -- <url> 1366   # one screen width only, to run the two side by side
 //
 // For every scenario (both languages, every module selected, the part picker, a failure, x-ray, exploded
 // view) at two screen sizes, it reports elements that spill out of their panel, panels that overlap, and
@@ -12,10 +13,13 @@ import { chromium } from 'playwright'
 
 const url = process.argv[2] ?? 'http://localhost:5173/'
 const outDir = '.ui-check'
+const onlyWidth = Number(process.argv[3] ?? 0)
 const viewports = [
   { width: 1366, height: 768 },
   { width: 1920, height: 1080 },
-]
+].filter(({ width }) => !onlyWidth || width === onlyWidth)
+/** Software rendering runs the world slower than real time. */
+const MAX_WAIT_MS = 180_000
 const slots = ['pistons', 'cam', 'plugs', 'fuelSystem', 'boost', 'exhaust', 'cooling']
 
 const scenarios = [
@@ -56,8 +60,43 @@ const scenarios = [
     waitMs: 7000,
   },
   {
+    name: 'stalled',
+    // First gear with the clutch held, then let go without any gas.
+    run: () => {
+      const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }))
+      key('keydown', 'ShiftLeft')
+      setTimeout(() => key('keydown', 'KeyE'), 300)
+      setTimeout(() => key('keyup', 'ShiftLeft'), 600)
+    },
+    waitMs: 3500,
+  },
+  {
+    name: 'overheating',
+    // Wheels spinning against the brakes until the radiator steams, then boils over.
+    run: () => {
+      const key = (type, code) => window.dispatchEvent(new KeyboardEvent(type, { code }))
+      window.driveStore.getState().requestReset()
+      key('keydown', 'ShiftLeft')
+      key('keydown', 'KeyW')
+      setTimeout(() => key('keydown', 'KeyE'), 1000)
+      setTimeout(() => key('keyup', 'ShiftLeft'), 2500)
+      setTimeout(() => key('keydown', 'KeyS'), 5000)
+    },
+    until: () => window.driveStore.getState().strain?.level === 'powerLoss',
+  },
+  {
+    name: 'boiled-over',
+    run: () => {},
+    until: () => window.standStore.getState().stand.failure !== null,
+  },
+  {
     name: 'back-to-garage',
-    run: () => window.gameStore.getState().setMode('garage'),
+    run: (s) => {
+      for (const code of ['KeyW', 'KeyS']) window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+      s.getState().clearFailure()
+      s.getState().installPart('cooling', 'M')
+      window.gameStore.getState().setMode('garage')
+    },
   },
   {
     name: 'failure',
@@ -137,7 +176,8 @@ for (const viewport of viewports) {
         code: scenario.run.toString(),
         arg: scenario.arg,
       })
-      await page.waitForTimeout(scenario.waitMs ?? 1800)
+      if (scenario.until) await page.waitForFunction(scenario.until, null, { timeout: MAX_WAIT_MS })
+      await page.waitForTimeout(scenario.until ? 0 : (scenario.waitMs ?? 1800))
       const tag = `${viewport.width}x${viewport.height}-${locale}-${scenario.name}`
       await page.screenshot({ path: `${outDir}/${tag}.png` })
       const problems = [...(await page.evaluate(findLayoutProblems)), ...errors.splice(0)]

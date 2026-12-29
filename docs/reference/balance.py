@@ -61,6 +61,11 @@ SIMPLIFICATIONS = """
   curve per kind of ground; cornering grip is 1.25× the surface's grip and never drops below 55% of it while
   the tyre also pulls or brakes, so a keyboard can hold the car; a spinning wheel keeps its full pull;
   a locked wheel slides with 80% grip; caster is a fixed share of the slide angle; the handbrake adds no heat.
+- Engine heat on the road (src/sim/engineHealth.ts, not modelled here): as on the stand, but the radiator's rating
+  scales with air speed^0.6 up to 20 m/s, never below the fan's 20%; the clutch and the brakes add no heat to it.
+- Clutch and stalling (src/sim/clutch.ts and ignition.ts, not modelled here): the clutch grips by the square of its
+  travel and neither heats nor wears; spinning wheels have no inertia of their own; combustion fades to 30% between
+  idle and the stalling rpm; at part throttle friction and pumping scale with how far the throttle is shut.
 """
 
 

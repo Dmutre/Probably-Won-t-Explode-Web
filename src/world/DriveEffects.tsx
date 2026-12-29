@@ -1,6 +1,8 @@
+import { FailureEffects } from '../garage/Effects'
 import type { Emit, ParticleInit } from '../garage/ParticleField'
 import { ParticleField } from '../garage/ParticleField'
 import type { SurfaceId } from '../sim'
+import { useStandStore } from '../store/standStore'
 import { palette } from '../ui/palette'
 import { carMotion, type WheelContact } from './carMotion'
 import { SkidMarks, skidStrength } from './SkidMarks'
@@ -10,6 +12,8 @@ import { SkidMarks, skidStrength } from './SkidMarks'
 
 const GRAVITY_M_PER_S2 = 9.81
 const DUST_FULL_MS = 22
+/** The stand's effects are built at stand scale; the car carries a smaller engine. */
+const BURST_SCALE = 0.6
 const DUSTY: readonly SurfaceId[] = ['flatDirt', 'brokenRoad', 'steepDirt', 'softSand']
 
 function jitter(spread: number): number {
@@ -69,9 +73,63 @@ const smoke = wheelSource(
   }),
 )
 
+/** Warning puffs start here and thicken to a plume. */
+const VISIBLE_STRESS = 0.05
+const ENGINE_PUFFS_PER_S = 34
+
+/** Steam from the radiator or smoke from the block, trailing behind the moving car. */
+function engineSource(kind: 'steam' | 'smoke') {
+  return (dtS: number, emit: Emit) => {
+    const { x, y, z, [kind]: strength } = carMotion.engine
+    if (strength < VISIBLE_STRESS) return
+    const count = Math.floor(ENGINE_PUFFS_PER_S * strength * dtS + Math.random())
+    for (let n = 0; n < count; n++)
+      emit({
+        position: [x + jitter(0.3), y, z + jitter(0.3)],
+        velocity: [jitter(0.5), 1 + Math.random() * (1 + strength), jitter(0.5)],
+        lifeS: 1.1 + Math.random() * 0.9,
+        sizeM: 0.07,
+        growthMPerS: 0.25 + 0.35 * strength,
+      })
+  }
+}
+
+const engineSteam = engineSource('steam')
+const engineSmoke = engineSource('smoke')
+
+/** The burst of the failure itself, where the car was at that moment. */
+function EngineBurst() {
+  const failureCount = useStandStore((s) => s.failureCount)
+  const hasFailed = useStandStore((s) => s.stand.failure !== null)
+  if (!hasFailed) return null
+  const { x, y, z } = carMotion.engine
+  return (
+    <group key={failureCount} position={[x, y - 0.3, z]} scale={BURST_SCALE}>
+      <FailureEffects />
+    </group>
+  )
+}
+
 export function DriveEffects() {
   return (
     <>
+      <EngineBurst />
+      <ParticleField
+        color={palette.steam}
+        shape="sphere"
+        maxCount={90}
+        gravityMPerS2={-0.3}
+        source={engineSteam}
+        opacity={0.5}
+      />
+      <ParticleField
+        color={palette.smoke}
+        shape="sphere"
+        maxCount={90}
+        gravityMPerS2={-0.2}
+        source={engineSmoke}
+        opacity={0.5}
+      />
       <SkidMarks />
       <ParticleField
         color={palette.dust}

@@ -72,6 +72,7 @@ export function engineStats(build: EngineBuild, data: GameData, _environment: En
     fuelSpec: data.fuels[block.fuel],
     exhaustLoudnessDb: parts.exhaust[build.exhaust].loudnessDb,
     inertiaKgM2: block.inertiaKgM2,
+    stallRpm: block.stallRpm,
     thermalMassKjPerK: block.thermalMassKjPerK,
   }
 }

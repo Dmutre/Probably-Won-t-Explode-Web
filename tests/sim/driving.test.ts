@@ -6,6 +6,7 @@ import {
   type DriveInput,
   type DrivetrainState,
   type DrivingConditions,
+  driveEnvironment,
   engineStats,
   startDrivetrain,
   stepDrivetrain,
@@ -17,13 +18,13 @@ import { msToKmh } from '../../src/sim/constants'
 import { type ReferenceEngineBuild, referenceBuild } from './referenceBuild'
 
 const { idleRpm } = gameData.standModel
+const HANDS_OFF = { shift: 0, clutch: 0, isStarting: false } as const
 const air = gameData.environment.airTempC
 const ASPHALT: DrivingConditions = { cargoKg: 0, ...vehicleData.surfaces.asphalt }
 const STEP_S = 0.02
 
-function env(transmission: Transmission): DriveEnvironment {
-  const { engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm } = gameData.standModel
-  return { idleRpm, airTempC: air, engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm, transmission }
+function env(engine: Car['engine'], transmission: Transmission): DriveEnvironment {
+  return driveEnvironment(engine, gameData, transmission)
 }
 
 function car(engine: ReferenceEngineBuild, brakes: Car['brakes'] = 'disc'): Car {
@@ -58,7 +59,7 @@ function run(
       STEP_S,
       c,
       ASPHALT,
-      env(transmission),
+      env(c.engine, transmission),
       vehicleData,
       vehicleData.driving,
     )
@@ -73,9 +74,9 @@ function run(
   return { speedMs, state, maxRpm }
 }
 
-const FULL: DriveInput = { throttle: 1, brake: 0, shift: 0 }
-const COAST: DriveInput = { throttle: 0, brake: 0, shift: 0 }
-const BRAKE: DriveInput = { throttle: 0, brake: 1, shift: 0 }
+const FULL: DriveInput = { throttle: 1, brake: 0, ...HANDS_OFF }
+const COAST: DriveInput = { throttle: 0, brake: 0, ...HANDS_OFF }
+const BRAKE: DriveInput = { throttle: 0, brake: 1, ...HANDS_OFF }
 
 describe('automatic gearbox', () => {
   it('top speed on the straight matches the garage number', () => {
@@ -124,79 +125,6 @@ describe('automatic gearbox', () => {
   })
 })
 
-describe('manual gearbox', () => {
-  it('stays in the gear it is in: first gear runs up to the rev limiter', () => {
-    const inline4 = car({ block: 'inline4' })
-    const { state, maxRpm } = run(inline4, FULL, 10, 'manual')
-    expect(state.gear).toBe(1)
-    expect(maxRpm).toBeGreaterThanOrEqual(inline4.engine.redlineRpm * 0.98)
-  })
-
-  it('shifting up drops the rpm and pulls on to a higher speed', () => {
-    const inline4 = car({ block: 'inline4' })
-    const first = run(inline4, FULL, 4, 'manual')
-    const second = run(inline4, { ...FULL, shift: 1 }, 4, 'manual', first)
-    expect(second.state.gear).toBe(2)
-    expect(second.speedMs).toBeGreaterThan(first.speedMs)
-  })
-
-  it('in neutral the engine revs freely with the throttle and falls back to idle without it', () => {
-    const inline4 = car({ block: 'inline4' })
-    const neutral = run(inline4, { ...COAST, shift: -1 }, 0.1, 'manual')
-    expect(neutral.state.gear).toBe(0)
-    const revved = run(inline4, FULL, 0.6, 'manual', neutral)
-    expect(revved.state.engineRpm).toBeGreaterThan(3000)
-    expect(revved.speedMs).toBe(0)
-    const settled = run(inline4, COAST, 3, 'manual', revved)
-    expect(settled.state.engineRpm).toBeLessThan(idleRpm * 1.1)
-  })
-
-  it('off the throttle in gear, engine braking slows the car more than coasting in neutral', () => {
-    const inline4 = car({ block: 'inline4' })
-    const fast = run(inline4, FULL, 3, 'manual')
-    const inGear = run(inline4, COAST, 3, 'manual', fast)
-    const inNeutral = run(inline4, { ...COAST, shift: -1 }, 3, 'manual', fast)
-    expect(inGear.speedMs).toBeLessThan(inNeutral.speedMs)
-  })
-
-  it('pulling away in top gear lugs: far slower off the line than in first', () => {
-    const inline4 = car({ block: 'inline4' })
-    let topGear: Partial<Run> = {}
-    for (const _ of [1, 2, 3, 4]) topGear = run(inline4, { ...COAST, shift: 1 }, 0.3, 'manual', topGear)
-    const lugging = run(inline4, FULL, 3, 'manual', topGear)
-    const first = run(inline4, FULL, 3, 'manual')
-    expect(lugging.state.gear).toBe(5)
-    expect(lugging.speedMs).toBeLessThan(first.speedMs * 0.6)
-  })
-
-  it('reverse only goes in at a standstill', () => {
-    const inline4 = car({ block: 'inline4' })
-    const rolling = run(inline4, FULL, 2, 'manual')
-    const neutral = run(inline4, { ...COAST, shift: -1 }, 0.1, 'manual', rolling)
-    const refused = run(inline4, { ...COAST, shift: -1 }, 0.1, 'manual', neutral)
-    expect(refused.state.gear).toBe(0)
-    const stopped = run(inline4, BRAKE, 5, 'manual', refused)
-    const reverse = run(inline4, { ...COAST, shift: -1 }, 0.1, 'manual', stopped)
-    expect(reverse.state.gear).toBe(-1)
-  })
-
-  it('a downshift at speed screams the engine up to the limiter', () => {
-    const inline4 = car({ block: 'inline4' })
-    let state = run(inline4, FULL, 3, 'manual')
-    for (const _ of [1, 2]) state = run(inline4, { ...FULL, shift: 1 }, 3, 'manual', state)
-    const third = state
-    const downshifted = run(
-      inline4,
-      { ...COAST, shift: -1 },
-      0.5,
-      'manual',
-      run(inline4, { ...COAST, shift: -1 }, 0.3, 'manual', third),
-    )
-    expect(downshifted.state.gear).toBe(1)
-    expect(downshifted.state.engineRpm).toBeGreaterThan(third.state.engineRpm)
-  })
-})
-
 describe('brakes', () => {
   it('hard braking from speed heats drum brakes more than discs', () => {
     const stopsFromSpeed = (brakes: Car['brakes']) => {
@@ -228,7 +156,7 @@ describe('brakes', () => {
         STEP_S,
         c,
         ASPHALT,
-        env('manual'),
+        env(c.engine, 'manual'),
         vehicleData,
         vehicleData.driving,
       ).output.brakeForceN

@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Transmission } from '../sim'
+import type { Escalation, FailureCause, StallCause, Transmission } from '../sim'
 import type { BrakesId, Chassis, SuspensionId } from '../sim/vehicle'
 
 export type GameMode = 'garage' | 'drive'
@@ -37,6 +37,8 @@ export const useGameStore = create<GameStore>((set) => ({
     set((s) => ({ transmission: s.transmission === 'manual' ? 'automatic' : 'manual' })),
 }))
 
+export type DriveNotice = 'gearGrind' | 'starterBlocked'
+
 /** What the dashboard shows while driving; written by the vehicle every frame. */
 export type DriveReadout = {
   readonly speedKmh: number
@@ -51,6 +53,15 @@ export type DriveReadout = {
   readonly isOnGaragePad: boolean
   readonly redlineRpm: number
   readonly isAtLimiter: boolean
+  readonly isEngineRunning: boolean
+  readonly isCranking: boolean
+  readonly stallCause: StallCause | null
+  /** 0 (up) to 1 (to the floor). */
+  readonly clutchPedal: number
+  readonly notice: DriveNotice | null
+  readonly coolantTempC: number
+  /** What strains the engine right now, worst first. */
+  readonly strain: { readonly cause: FailureCause; readonly level: Escalation } | null
 }
 
 export const useDriveStore = create<
@@ -67,6 +78,13 @@ export const useDriveStore = create<
   isOnGaragePad: false,
   redlineRpm: 6000,
   isAtLimiter: false,
+  isEngineRunning: true,
+  isCranking: false,
+  stallCause: null,
+  clutchPedal: 0,
+  notice: null,
+  coolantTempC: 20,
+  strain: null,
   resetCount: 0,
   requestReset: () => set({ resetCount: get().resetCount + 1 }),
 }))

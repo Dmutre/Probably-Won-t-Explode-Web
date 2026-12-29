@@ -152,6 +152,26 @@ export function playLanding(strength: number): void {
   burst(output, { durationS: 0.08, filterHz: 900, volume: 0.2 * strength })
 }
 
+/** The engine dies: a few last uneven strokes, each lower and further apart, and the car's tin rattles. */
+export function playStall(): void {
+  if (!output) return
+  const strokes = [0, 0.09, 0.21, 0.37]
+  strokes.forEach((delayS, i) => {
+    if (!output) return
+    const share = 1 - i / strokes.length
+    thump(output, 75 - i * 10, 30, 0.13, 0.55 * share, delayS)
+    burst(output, { durationS: 0.06, filterHz: 1400, volume: 0.12 * share, delayS })
+  })
+}
+
+/** Gear teeth that refuse to mesh: a fast metallic rattle. */
+export function playGearGrind(): void {
+  if (!output) return
+  const teeth = 14
+  for (let i = 0; i < teeth; i++)
+    burst(output, { durationS: 0.03, filterHz: i % 2 ? 2300 : 3100, volume: 0.35, delayS: i * 0.022 })
+}
+
 /** A misfire: the unburnt mixture pops in the exhaust. */
 export function playBackfire(): void {
   if (output) burst(output, { durationS: 0.09, filterHz: 700, volume: 0.6 })

@@ -1,5 +1,6 @@
 import { gameData, vehicleData } from '../data'
 import { type TextKey, useT } from '../i18n'
+import { clutchEngagement, type EngineFailure, type Escalation, type FailureCause } from '../sim'
 import { useDriveStore, useGameStore } from '../store/gameStore'
 import { useStandStore } from '../store/standStore'
 import { whole } from './format'
@@ -25,6 +26,7 @@ export function DriveHud() {
 
   return (
     <>
+      <EngineNotice />
       <section className="panel drive-hud">
         <div className="speedo">
           <span className="speedo-value">{whole(readout.speedKmh)}</span>
@@ -48,9 +50,14 @@ export function DriveHud() {
               {transmission === 'manual' ? t('hud.manual') : t('hud.automatic')}
             </span>
           </div>
-          <div className="gauges drive-gauges">
+          <div className={transmission === 'manual' ? 'gauges drive-gauges manual' : 'gauges drive-gauges'}>
+            {transmission === 'manual' && <ClutchGauge />}
+            <Readout
+              label={t('ui.coolant')}
+              value={`${whole(readout.coolantTempC)} °C`}
+              tone={coolantTone(readout.coolantTempC)}
+            />
             <Readout label={t('hud.brakes')} value={`${whole(readout.brakeTempC)} °C`} tone={brakeTone} />
-            <Readout label={t('hud.grade')} value={`${whole(readout.gradePercent)}%`} />
             <Readout label={t('hud.best')} value={`${whole(readout.bestSpeedKmh)} ${t('unit.kmh')}`} />
             <Readout
               label={t('hud.zeroTo60')}
@@ -61,7 +68,7 @@ export function DriveHud() {
           </div>
         </div>
         <p className="muted">
-          {t(`surface.${readout.surface}` as TextKey)}
+          {t(`surface.${readout.surface}` as TextKey)} · {t('hud.grade')} {whole(readout.gradePercent)}%
           {readout.speedKmh < HINTS_BELOW_KMH &&
             ` · ${t(transmission === 'manual' ? 'hud.controls' : 'hud.autoControls')}`}
         </p>
@@ -76,6 +83,95 @@ export function DriveHud() {
         </button>
       </div>
     </>
+  )
+}
+
+/** How far the clutch is let up: the bar fills as the plates close. */
+function ClutchGauge() {
+  const t = useT()
+  const pedal = useDriveStore((s) => s.clutchPedal)
+  const engagedShare = clutchEngagement(pedal, vehicleData.driving.clutch)
+  const isSlipping = engagedShare > 0 && engagedShare < 1
+  return (
+    <div className={isSlipping ? 'gauge warn' : 'gauge'}>
+      <span className="gauge-label">{t('hud.clutch')}</span>
+      <span className="clutch-bar" aria-hidden="true">
+        <span style={{ width: `${engagedShare * 100}%` }} />
+      </span>
+    </div>
+  )
+}
+
+function coolantTone(tempC: number): string {
+  const { warningTempC, boilTempC } = gameData.standModel
+  if (tempC >= (warningTempC + boilTempC) / 2) return 'danger'
+  return tempC >= warningTempC ? 'warn' : ''
+}
+
+/** A part gave out on the road: what, why, and the way home. */
+function BreakdownNotice({ failure }: { readonly failure: EngineFailure }) {
+  const t = useT()
+  const towHome = () => {
+    useStandStore.getState().clearFailure()
+    useGameStore.getState().setMode('garage')
+  }
+  return (
+    <div className="panel drive-notice" role="alert">
+      <strong>{t('ui.failureTitle')}</strong>
+      <span>{t(`breakdown.${failure.cause}` as TextKey)}</span>
+      <span>
+        {t(`slot.${failure.brokenSlot}.name` as TextKey)}: {t('ui.broken')}
+      </span>
+      <span className="grandpa">{t(`grandpa.${failure.cause}` as TextKey)}</span>
+      <button type="button" className="primary" onClick={towHome}>
+        {t('ui.towHome')}
+      </button>
+    </div>
+  )
+}
+
+/** The engine is suffering: what it is and what to do about it. */
+function StrainNotice({ cause, level }: { readonly cause: FailureCause; readonly level: Escalation }) {
+  const t = useT()
+  return (
+    <output className="panel drive-notice">
+      <strong className={level === 'warning' ? 'notice-warning' : 'notice-alert'}>
+        {t(`warning.${cause}` as TextKey)}
+      </strong>
+      <span>{t(`strain.${cause}` as TextKey)}</span>
+      {level === 'powerLoss' && <span className="notice-alert">{t('notice.powerLoss')}</span>}
+    </output>
+  )
+}
+
+/** Why the engine died and how to start it again, or what the gearbox did not like. */
+function EngineNotice() {
+  const t = useT()
+  const isEngineRunning = useDriveStore((s) => s.isEngineRunning)
+  const isCranking = useDriveStore((s) => s.isCranking)
+  const cause = useDriveStore((s) => s.stallCause)
+  const notice = useDriveStore((s) => s.notice)
+  const strain = useDriveStore((s) => s.strain)
+  const failure = useStandStore((s) => s.stand.failure)
+  if (failure) return <BreakdownNotice failure={failure} />
+  if (isEngineRunning && strain) return <StrainNotice {...strain} />
+  if (isEngineRunning && notice !== 'gearGrind') return null
+  if (isEngineRunning) {
+    return (
+      <output className="panel drive-notice">
+        <strong>{t('notice.gearGrind')}</strong>
+        <span>{t('notice.gearGrindHint')}</span>
+      </output>
+    )
+  }
+  return (
+    <output className="panel drive-notice">
+      <strong>{isCranking ? t('ui.cranking') : t('notice.stalled')}</strong>
+      {!isCranking && cause && <span>{t(`stall.${cause}`)}</span>}
+      {!isCranking && (
+        <span className={notice === 'starterBlocked' ? 'notice-alert' : ''}>{t('notice.restart')}</span>
+      )}
+    </output>
   )
 }
 

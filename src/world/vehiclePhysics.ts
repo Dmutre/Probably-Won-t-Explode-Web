@@ -150,7 +150,9 @@ export function applyTyreForces(
     wheel.isInContact = loadN > 0
     wheel.isLocked = pedals.isHandbrake && !mount.isFront
     const overTraction = isDriven && !wheel.isLocked ? output.tractionUse - 1 : 0
-    wheel.wheelspin = Math.min(1, Math.max(0, overTraction) / SPIN_AT_USE)
+    // Letting the clutch up in too low a gear drags the wheels instead of spinning them.
+    const isEngineBraking = output.driveForceN * body.forwardMs < 0
+    wheel.wheelspin = Math.min(1, Math.max(0, overTraction) / SPIN_AT_USE) * (isEngineBraking ? -1 : 1)
     wheel.slipShare = 0
     const contact = vehicle.wheelContactPoint(i)
     const contactNormal = vehicle.wheelContactNormal(i)

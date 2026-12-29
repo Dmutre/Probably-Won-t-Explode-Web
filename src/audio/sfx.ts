@@ -37,8 +37,15 @@ export function burst(out: SfxOutput, options: BurstOptions): void {
 }
 
 /** A falling sine: the body of a thump or a clunk. */
-export function thump(out: SfxOutput, fromHz: number, toHz: number, durationS: number, volume: number): void {
-  const now = out.context.currentTime
+export function thump(
+  out: SfxOutput,
+  fromHz: number,
+  toHz: number,
+  durationS: number,
+  volume: number,
+  delayS = 0,
+): void {
+  const now = out.context.currentTime + delayS
   const oscillator = out.context.createOscillator()
   oscillator.frequency.setValueAtTime(fromHz, now)
   oscillator.frequency.exponentialRampToValueAtTime(toHz, now + durationS)

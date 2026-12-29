@@ -3,6 +3,7 @@ import { gameData, vehicleData } from '../../src/data'
 import {
   type Car,
   type DrivetrainState,
+  driveEnvironment,
   engineStats,
   type SurfaceId,
   startDrivetrain,
@@ -80,7 +81,7 @@ export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0) {
   const vehicle = world.createVehicleController(chassis)
   addWheels(vehicle, vehicleData.suspensions.offRoad, wheelRadiusM(car.chassis, vehicleData), massKg)
 
-  const { idleRpm, engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm } = gameData.standModel
+  const { idleRpm } = gameData.standModel
   const { airTempC } = gameData.environment
   let state: DrivetrainState = startDrivetrain(airTempC, idleRpm)
   const motion = createBodyMotion()
@@ -116,12 +117,12 @@ export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0) {
       measureBody(chassis, motion)
       const result = stepDrivetrain(
         state,
-        { throttle: pedals.throttle, brake: pedals.brake, shift: 0 },
+        { throttle: pedals.throttle, brake: pedals.brake, shift: 0, clutch: 0, isStarting: false },
         motion.forwardMs,
         STEP_S,
         car,
         { cargoKg: 0, ...vehicleData.surfaces[surfaceId] },
-        { idleRpm, airTempC, engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm, transmission: 'automatic' },
+        driveEnvironment(car.engine, gameData, 'automatic'),
         vehicleData,
         vehicleData.driving,
       )

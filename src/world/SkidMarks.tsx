@@ -23,7 +23,9 @@ export function skidStrength(wheel: WheelContact): number {
   const sliding = isMoving ? Math.max(0, wheel.slipShare - 0.9) : 0
   return Math.min(
     1,
-    sliding + (wheel.wheelspin > 0.25 ? wheel.wheelspin : 0) + (carMotion.isBraking ? 0.1 : 0),
+    sliding +
+      (Math.abs(wheel.wheelspin) > 0.25 ? Math.abs(wheel.wheelspin) : 0) +
+      (carMotion.isBraking ? 0.1 : 0),
   )
 }
 

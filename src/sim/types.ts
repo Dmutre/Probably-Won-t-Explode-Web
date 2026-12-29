@@ -42,6 +42,8 @@ export type BlockSpec = {
   readonly peakTorqueRpm: number
   /** Crankshaft and flywheel rotational inertia. */
   readonly inertiaKgM2: number
+  /** Below this the crank no longer carries itself to the next power stroke and the engine dies. */
+  readonly stallRpm: number
   /** Heat needed to warm the block and its coolant by one kelvin. */
   readonly thermalMassKjPerK: number
 }
@@ -186,5 +188,7 @@ export type EngineStats = {
   readonly fuelSpec: FuelSpec
   readonly exhaustLoudnessDb: number
   readonly inertiaKgM2: number
+  /** Below this the crank no longer carries itself to the next power stroke and the engine dies. */
+  readonly stallRpm: number
   readonly thermalMassKjPerK: number
 }

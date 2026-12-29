@@ -33,6 +33,12 @@ type WheelsProps = {
   readonly restLengthM: number
 }
 
+/** A dragged wheel turns slower than the road, but not backwards. */
+function treadSpeedMs(spinMs: number): number {
+  const { speedMs } = carMotion
+  return spinMs < 0 ? Math.max(0, speedMs + spinMs) : speedMs + spinMs
+}
+
 export function Wheels({ controller, radiusM, restLengthM }: WheelsProps) {
   const groups = useRef<(Group | null)[]>([])
   const arms = useRef<(Mesh | null)[]>([])
@@ -53,7 +59,7 @@ export function Wheels({ controller, radiusM, restLengthM }: WheelsProps) {
       const eased = length + ((vehicle.wheelSuspensionLength(i) ?? restLengthM) - length) * ease
       lengths.current[i] = eased
       const slowShare = Math.max(0, 1 - Math.abs(carMotion.speedMs) / FULL_SPIN_MS)
-      const treadMs = motion.isLocked ? 0 : carMotion.speedMs + motion.wheelspin * WHEELSPIN_MS * slowShare
+      const treadMs = motion.isLocked ? 0 : treadSpeedMs(motion.wheelspin * WHEELSPIN_MS * slowShare)
       const spin = ((spins.current[i] ?? 0) + (treadMs / radiusM) * frameS) % (Math.PI * 2)
       spins.current[i] = spin
 

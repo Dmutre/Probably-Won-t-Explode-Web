@@ -487,6 +487,54 @@ h3 {
   margin-top: 0;
 }
 
+.drive-gauges.manual {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.clutch-bar {
+  display: block;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 4px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+
+.clutch-bar span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+
+.gauge.warn .clutch-bar span {
+  background: var(--socketEmpty);
+}
+
+.drive-notice {
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(560px, calc(100% - 32px));
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  text-align: center;
+}
+
+.drive-notice strong {
+  font-size: 18px;
+}
+
+.notice-warning {
+  color: var(--warning);
+}
+
+.notice-alert {
+  color: var(--danger);
+  font-weight: 700;
+}
+
 .drive-actions {
   top: 16px;
   right: 16px;

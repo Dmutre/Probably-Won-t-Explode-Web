@@ -2,6 +2,24 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-30 (engine heat and failures on the road)
+
+- **The stand and the road share one engine condition model** (`src/sim/engineHealth.ts`): temperature, stress per cause, lost power, the part that breaks.
+- **On the road the radiator needs wind:** its rating holds from 72 km/h, below that cooling follows speed^0.6 down to a fan's 20%. So a radiator that is fine on the straight boils in a burnout.
+- **Over-revving:** the limiter wears the pistons slowly (about 14 s); a downshift two gears too low at speed breaks them at once.
+- **A broken engine stays broken** after a reset. The breakdown card says why and tows the car to the garage, where the broken part's slot is empty. Towing and parts are free until there is money.
+- **New mechanics are played in a real browser with the GPU before they are called done**, with real key presses, not only tested.
+
+## 2026-12-29 (clutch and stalling; narrower game)
+
+- **The game is one old man and one car** (owner's decision): a line of speed, haul and careful jobs, a reward after each, one car that keeps getting better. Written down as "Vision" in the GDD; no quest or money code until the basic mechanics feel good.
+- **The clutch is a real one** (`src/sim/clutch.ts`): engine and car are two flywheels, I_car = m·r²/(i²·η), joined by friction that slips past 1.8× peak torque. Stalling, engine braking, the kick of a bad downshift and push-starting all follow from it; none is scripted. ~~Clutch in it is locked to the wheels~~ and ~~never stalling, held at idle~~ are cancelled.
+- **Hold Shift (or C) for the clutch, E/Q for gears, F for the starter.** Ctrl no longer shifts down: Ctrl+W closes the browser tab. The pedal goes down at once and comes up in half a second; tapping it slips the clutch. A gear without the clutch grinds and stays out, unless the revs match.
+- **An engine dies below its own `stallRpm`** (`blocks.json`): Rattler 520, inline four 450, V8 380, diesel 330. The game says why: too little gas, stopped in gear, or too high a gear.
+- **Wheelspin lets the engine rev up.** What the tyres can't hold no longer disappears; it spins the crank to the limiter, which cuts the spark for 0.07 s at a time.
+- **The automatic (M) never stalls**: it works the same clutch itself, starts the engine itself and has traction control. The manual has neither, on purpose.
+- **The car starts in neutral**, and so it does when M switches to the manual at a stop.
+
 ## 2026-12-29 (stage 2: handling and looks)
 
 - **Tyre forces are ours, Rapier only does springs and contact.** `src/sim/handling.ts` computes each wheel's cornering force from its slip angle (Pacejka curve per ground), shares grip between pulling, braking and cornering, and `src/world/vehiclePhysics.ts` pushes the body at the contact points. Weight transfer, body roll and slides follow from that. ~~Tyre friction for Rapier is grip × 1.6~~ and ~~steering lock halves at 60 km/h~~ are cancelled.
