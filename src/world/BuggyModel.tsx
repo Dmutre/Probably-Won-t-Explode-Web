@@ -4,8 +4,10 @@ import type { Group, MeshStandardMaterial } from 'three'
 import { Engine } from '../garage/Engine'
 import { Metal, Tube } from '../garage/models/primitives'
 import { engineTelemetry } from '../garage/motion'
+import type { VehicleSetup } from '../sim'
 import { palette } from '../ui/palette'
 import { carMotion } from './carMotion'
+import { Drivetrain } from './Drivetrain'
 
 // The buggy: a tube frame with a roll cage, sheet-metal panels, a driver, and the stand's own engine model bolted in at
 // the back, so the player sees their build on the road (GDD: "the engine sticks out").
@@ -71,7 +73,7 @@ const LUG_PITCH_RAD = 0.01
 const GAS_TWIST_RAD = 0.014
 const TWIST_FOLLOW_PER_S = 9
 
-export function BuggyBody() {
+export function BuggyBody({ setup }: { readonly setup: VehicleSetup }) {
   const body = useRef<Group>(null)
   const twistRad = useRef(0)
   useFrame(({ clock }, frameS) => {
@@ -99,6 +101,7 @@ export function BuggyBody() {
         />
       ))}
       <BodyPanels />
+      <Drivetrain gearbox={setup.chassis.gearbox} drive={setup.chassis.drive} />
       <Lights />
       <Driver />
       <group position={[0, -0.13, -0.78]} scale={ENGINE_SCALE}>

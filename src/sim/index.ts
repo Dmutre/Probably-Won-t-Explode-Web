@@ -2,6 +2,7 @@
 // Reference model: docs/reference/balance.py.
 export * from './brakes'
 export * from './build'
+export * from './carSetup'
 export * from './clutch'
 export * from './compatibility'
 export * from './driving'

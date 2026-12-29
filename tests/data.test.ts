@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { gameData } from '../src/data'
+import { gameData, vehicleData } from '../src/data'
 import en from '../src/i18n/en.json'
 import uk from '../src/i18n/uk.json'
-import { FAILURE_CAUSES, fitsBlock } from '../src/sim'
+import { CAR_PARTS, CAR_SLOTS, FAILURE_CAUSES, fitsBlock } from '../src/sim'
 
 const FUELS = ['petrol', 'diesel']
 const allParts = Object.values(gameData.parts).flatMap((slot) => Object.values(slot))
@@ -37,6 +37,22 @@ describe('game data', () => {
       for (const [slot, options] of Object.entries(gameData.parts)) {
         const fitting = Object.values(options).filter((part) => fitsBlock(part, block))
         expect(fitting.length, `${blockId} ${slot}`).toBeGreaterThan(0)
+      }
+    }
+  })
+})
+
+describe('car parts', () => {
+  it('every slot and part has its data and its text in English and Ukrainian', () => {
+    const { gearboxes, drives, suspensions, wheels, tyres, brakes } = vehicleData
+    const specs = { gearbox: gearboxes, drive: drives, suspension: suspensions, wheels, tyres, brakes }
+    for (const slot of CAR_SLOTS) {
+      expect(Object.keys(specs[slot]).sort()).toEqual([...CAR_PARTS[slot]].sort())
+      for (const part of CAR_PARTS[slot]) {
+        for (const key of [`car.${slot}.name`, `car.${slot}.${part}.name`, `car.${slot}.${part}.desc`]) {
+          expect(en, key).toHaveProperty([key])
+          expect(uk, key).toHaveProperty([key])
+        }
       }
     }
   })

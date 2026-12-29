@@ -28,6 +28,7 @@ const wheelAtRest = (): WheelContact => ({
 })
 
 export const carMotion = {
+  brakeTempC: 20,
   speedMs: 0,
   /** Smoothed acceleration along the car and to its right, for the camera and the driver's head. */
   accelerationMs2: 0,
@@ -41,4 +42,20 @@ export const carMotion = {
   /** Where the engine is in the world, and how badly it steams and smokes, 0–1. */
   engine: { x: 0, y: 0, z: 0, steam: 0, smoke: 0 },
   wheels: [wheelAtRest(), wheelAtRest(), wheelAtRest(), wheelAtRest()] as const,
+}
+
+/** Parked: called when the car leaves the road, so in the garage nothing spins, leans or steams. */
+export function parkCar(): void {
+  Object.assign(carMotion, {
+    brakeTempC: 20,
+    speedMs: 0,
+    accelerationMs2: 0,
+    sideAccelerationMs2: 0,
+    steerRad: 0,
+    isBraking: false,
+    lugging: 0,
+    bumpMs: 0,
+  })
+  Object.assign(carMotion.engine, { steam: 0, smoke: 0 })
+  for (const wheel of carMotion.wheels) Object.assign(wheel, wheelAtRest())
 }

@@ -209,6 +209,32 @@ h3 {
   color: var(--danger);
 }
 
+.garage-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.car-numbers {
+  left: 16px;
+  right: 16px;
+}
+
+.grounds {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.grounds .muted {
+  margin: 0 4px 0 0;
+}
+
 /* Bottom: controls and graph */
 .bottom .panel {
   bottom: 16px;

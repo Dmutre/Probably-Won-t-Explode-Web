@@ -6,7 +6,7 @@ import {
   useBeforePhysicsStep,
   useRapier,
 } from '@react-three/rapier'
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import type { Group } from 'three'
 import { playBackfire, playGearGrind, playStall } from '../audio/engineAudio'
 import { gameData, vehicleData } from '../data'
@@ -30,7 +30,7 @@ import { type DriveNotice, useDriveStore, useGameStore } from '../store/gameStor
 import { useStandStore } from '../store/standStore'
 import { BuggyBody } from './BuggyModel'
 import { ChaseCamera } from './ChaseCamera'
-import { carMotion } from './carMotion'
+import { carMotion, parkCar } from './carMotion'
 import { readGamepad } from './gamepad'
 import { Sunlight } from './Sunlight'
 import { isOnGaragePad, rampAt, surfaceAt, testGround } from './testGround'
@@ -98,6 +98,7 @@ export function Vehicle() {
     timeS: 0,
   })
 
+  const springLengthM = useCallback((i: number) => controller.current?.wheelSuspensionLength(i) ?? null, [])
   const massProperties = useMemo(() => chassisMassProperties(massKg), [massKg])
 
   useEffect(() => {
@@ -111,6 +112,8 @@ export function Vehicle() {
       controller.current = null
     }
   }, [world, radiusM, suspension, massKg])
+
+  useEffect(() => parkCar, [])
 
   // Dev only: lets a headless browser put the car anywhere on the map.
   useEffect(() => {
@@ -144,7 +147,7 @@ export function Vehicle() {
       if (event.code === 'KeyR') useDriveStore.getState().requestReset()
       if (event.code === 'KeyM') useGameStore.getState().toggleTransmission()
       if (event.code === 'KeyG' && useDriveStore.getState().isOnGaragePad)
-        useGameStore.getState().setMode('garage')
+        useGameStore.setState({ mode: 'garage', garageView: 'car' })
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -198,6 +201,7 @@ export function Vehicle() {
     })
     applyResistance(chassis, step.output.resistanceN, dtS)
     publishEngineHealth(d, chassis.translation(), motion.forward)
+    carMotion.brakeTempC = d.state.brakeTempC
     carMotion.lugging = step.output.lugging
     if (step.output.event) announce(d, step.output.event)
 
@@ -231,8 +235,8 @@ export function Vehicle() {
       >
         <CuboidCollider args={CHASSIS_HALF_EXTENTS} massProperties={massProperties} friction={0.4} />
         <group ref={model}>
-          <BuggyBody />
-          <Wheels controller={controller} radiusM={radiusM} restLengthM={suspension.travelM} />
+          <BuggyBody setup={setup} />
+          <Wheels setup={setup} springLengthM={springLengthM} />
         </group>
       </RigidBody>
       <ChaseCamera target={model} />

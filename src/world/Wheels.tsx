@@ -1,20 +1,14 @@
-import type { DynamicRayCastVehicleController } from '@dimforge/rapier3d-compat'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
-import {
-  BoxGeometry,
-  type BufferGeometry,
-  type Group,
-  LatheGeometry,
-  type Mesh,
-  Vector2,
-  Vector3,
-} from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { type Group, type Mesh, Vector3 } from 'three'
+import { vehicleData } from '../data'
 import { Metal } from '../garage/models/primitives'
+import { restingSpringLengthM, type SuspensionId, type VehicleSetup, wheelRadiusM } from '../sim'
 import { palette } from '../ui/palette'
 import { carMotion } from './carMotion'
 import { MOUNT_Y_M, WHEELS } from './chassisLayout'
+import { DIFF_HALF_M, DRIVELINE_Y_M, isDrivenWheel } from './Drivetrain'
+import { BrakeCaliper, BrakeRotor, tyreGeometry, Wheel } from './wheelParts'
 
 // Wheels and the arms and springs that hold them. Suspension travel comes from the physics; spin is drawn
 // from the car's speed, plus wheelspin, minus a locked handbrake.
@@ -23,14 +17,19 @@ const TRAVEL_FOLLOW_PER_S = 28
 /** A wheel spinning up on full throttle turns this much faster than the road, m/s at the tread. */
 const WHEELSPIN_MS = 14
 const FULL_SPIN_MS = 25
-const TREAD_BLOCKS = 13
 const ARM_INNER_X_M = 0.4
 const SPRING_TOP = { x: 0.44, y: 0.3 } as const
 
+const SPRINGS: Readonly<Record<SuspensionId, { readonly radiusM: number; readonly color: string }>> = {
+  city: { radiusM: 0.028, color: palette.fuelSystem },
+  offRoad: { radiusM: 0.036, color: palette.danger },
+  heavyDuty: { radiusM: 0.055, color: palette.standSteel },
+}
+
 type WheelsProps = {
-  readonly controller: React.RefObject<DynamicRayCastVehicleController | null>
-  readonly radiusM: number
-  readonly restLengthM: number
+  readonly setup: VehicleSetup
+  /** Spring length of a wheel right now, or null before the physics knows it. */
+  readonly springLengthM: (wheel: number) => number | null
 }
 
 /** A dragged wheel turns slower than the road, but not backwards. */
@@ -39,24 +38,28 @@ function treadSpeedMs(spinMs: number): number {
   return spinMs < 0 ? Math.max(0, speedMs + spinMs) : speedMs + spinMs
 }
 
-export function Wheels({ controller, radiusM, restLengthM }: WheelsProps) {
+export function Wheels({ setup, springLengthM }: WheelsProps) {
+  const radiusM = wheelRadiusM(setup.chassis, vehicleData)
+  const restLengthM = restingSpringLengthM(setup.suspension, vehicleData)
+  const hubs = useRef<(Group | null)[]>([])
+  const shafts = useRef<(Mesh | null)[]>([])
   const groups = useRef<(Group | null)[]>([])
   const arms = useRef<(Mesh | null)[]>([])
   const springs = useRef<(Mesh | null)[]>([])
   const lengths = useRef(WHEELS.map(() => restLengthM))
   const spins = useRef(WHEELS.map(() => 0))
-  const tyre = useMemo(() => tyreGeometry(radiusM), [radiusM])
+  const { tyres } = setup.chassis
+  const tyre = useMemo(() => tyreGeometry(radiusM, tyres), [radiusM, tyres])
+  const spring = SPRINGS[setup.suspension]
 
   useFrame((_, frameS) => {
-    const vehicle = controller.current
-    if (!vehicle) return
     const ease = 1 - Math.exp(-TRAVEL_FOLLOW_PER_S * frameS)
     WHEELS.forEach((mount, i) => {
       const group = groups.current[i]
       const motion = carMotion.wheels[i]
       if (!group || !motion) return
       const length = lengths.current[i] ?? restLengthM
-      const eased = length + ((vehicle.wheelSuspensionLength(i) ?? restLengthM) - length) * ease
+      const eased = length + ((springLengthM(i) ?? restLengthM) - length) * ease
       lengths.current[i] = eased
       const slowShare = Math.max(0, 1 - Math.abs(carMotion.speedMs) / FULL_SPIN_MS)
       const treadMs = motion.isLocked ? 0 : treadSpeedMs(motion.wheelspin * WHEELSPIN_MS * slowShare)
@@ -67,7 +70,18 @@ export function Wheels({ controller, radiusM, restLengthM }: WheelsProps) {
       group.position.set(mount.x, y, mount.z)
       // Steering is positive to the right; a positive turn about y is to the left.
       group.rotation.set(spin, mount.isFront ? -carMotion.steerRad : 0, 0, 'YXZ')
+      const hub = hubs.current[i]
+      hub?.position.copy(group.position)
+      hub?.rotation.set(0, group.rotation.y, 0)
       const side = Math.sign(mount.x)
+      stretch(
+        shafts.current[i],
+        side * DIFF_HALF_M,
+        DRIVELINE_Y_M,
+        side * (Math.abs(mount.x) - 0.08),
+        y,
+        mount.z,
+      )
       stretch(arms.current[i], side * ARM_INNER_X_M, -0.12, side * (Math.abs(mount.x) - 0.1), y, mount.z)
       stretch(springs.current[i], side * SPRING_TOP.x, SPRING_TOP.y, side * 0.62, y + 0.02, mount.z)
     })
@@ -81,7 +95,26 @@ export function Wheels({ controller, radiusM, restLengthM }: WheelsProps) {
         }}
       >
         <Wheel tyre={tyre} radiusM={radiusM} side={Math.sign(mount.x)} />
+        <BrakeRotor kind={setup.brakes} radiusM={radiusM} side={Math.sign(mount.x)} />
       </group>
+      <group
+        ref={(group) => {
+          hubs.current[i] = group
+        }}
+      >
+        <BrakeCaliper kind={setup.brakes} radiusM={radiusM} side={Math.sign(mount.x)} />
+      </group>
+      {isDrivenWheel(setup.chassis.drive, mount.isFront) && (
+        <mesh
+          ref={(mesh) => {
+            shafts.current[i] = mesh
+          }}
+          castShadow
+        >
+          <cylinderGeometry args={[0.028, 0.028, 1, 8]} />
+          <Metal color={palette.boost} metalness={0.4} />
+        </mesh>
+      )}
       <mesh
         ref={(mesh) => {
           arms.current[i] = mesh
@@ -97,8 +130,8 @@ export function Wheels({ controller, radiusM, restLengthM }: WheelsProps) {
         }}
         castShadow
       >
-        <cylinderGeometry args={[0.035, 0.035, 1, 8]} />
-        <Metal color={palette.danger} />
+        <cylinderGeometry args={[spring.radiusM, spring.radiusM, 1, 8]} />
+        <Metal color={spring.color} />
       </mesh>
     </group>
   ))
@@ -124,56 +157,4 @@ function stretch(
   to.sub(from)
   mesh.scale.y = to.length()
   mesh.quaternion.setFromUnitVectors(Y_AXIS, to.normalize())
-}
-
-/** A fat tyre with rounded shoulders and two rows of tread blocks, axle along y. */
-function tyreGeometry(radiusM: number): BufferGeometry {
-  const half = radiusM * 0.42
-  const carcass = radiusM * 0.95
-  const profile = [
-    [radiusM * 0.6, -half * 0.8],
-    [carcass * 0.9, -half],
-    [carcass, -half * 0.65],
-    [carcass, half * 0.65],
-    [carcass * 0.9, half],
-    [radiusM * 0.6, half * 0.8],
-  ].map(([r, y]) => new Vector2(r, y))
-  const parts: BufferGeometry[] = [new LatheGeometry(profile, 20).toNonIndexed()]
-  for (const row of [-1, 1]) {
-    for (let i = 0; i < TREAD_BLOCKS; i++) {
-      const block = new BoxGeometry(radiusM * 0.1, half * 0.85, radiusM * 0.24).toNonIndexed()
-      block.translate(carcass, row * half * 0.5, 0)
-      block.rotateY(((i + (row > 0 ? 0.5 : 0)) / TREAD_BLOCKS) * Math.PI * 2)
-      parts.push(block)
-    }
-  }
-  return mergeGeometries(parts)
-}
-
-type WheelProps = { readonly tyre: BufferGeometry; readonly radiusM: number; readonly side: number }
-
-function Wheel({ tyre, radiusM, side }: WheelProps) {
-  const faceM = radiusM * 0.3
-  return (
-    // The axle is the geometry's y axis: +y becomes the outside of the wheel on either side of the car.
-    <group rotation={[0, 0, (-side * Math.PI) / 2]}>
-      <mesh geometry={tyre} castShadow>
-        <meshStandardMaterial color={palette.rubber} flatShading roughness={0.95} />
-      </mesh>
-      <mesh position={[0, faceM * 0.7, 0]}>
-        <cylinderGeometry args={[radiusM * 0.6, radiusM * 0.6, faceM * 0.4, 14]} />
-        <Metal color={palette.castIron} metalness={0.5} />
-      </mesh>
-      {[0, 1, 2, 3, 4].map((spoke) => (
-        <mesh key={spoke} position={[0, faceM, 0]} rotation={[0, (spoke / 5) * Math.PI * 2, 0]}>
-          <boxGeometry args={[radiusM * 0.14, 0.03, radiusM * 1.1]} />
-          <Metal color={palette.aluminium} metalness={0.7} roughness={0.35} />
-        </mesh>
-      ))}
-      <mesh position={[0, faceM * 1.1, 0]}>
-        <cylinderGeometry args={[radiusM * 0.14, radiusM * 0.18, 0.05, 8]} />
-        <Metal color={palette.chrome} metalness={0.8} roughness={0.3} />
-      </mesh>
-    </group>
-  )
 }

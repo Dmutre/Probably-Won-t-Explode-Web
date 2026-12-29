@@ -1,16 +1,20 @@
 import { create } from 'zustand'
-import type { Escalation, FailureCause, StallCause, Transmission } from '../sim'
-import type { BrakesId, Chassis, SuspensionId } from '../sim/vehicle'
+import {
+  type CarParts,
+  type CarSlot,
+  type Escalation,
+  type FailureCause,
+  type StallCause,
+  type SurfaceId,
+  type Transmission,
+  type VehicleSetup,
+  withCarPart,
+} from '../sim'
 
 export type GameMode = 'garage' | 'drive'
 
-/** The vehicle the stand's engine goes into. Chosen in the vehicle garage (task 2.2); a buggy for now. */
-export type VehicleSetup = {
-  readonly chassis: Chassis
-  readonly brakes: BrakesId
-  readonly suspension: SuspensionId
-  readonly cargoKg: number
-}
+/** What the garage shows: the engine on its stand or the car it goes into. */
+export type GarageView = 'engine' | 'car'
 
 const STARTER_BUGGY: VehicleSetup = {
   chassis: { body: 'buggy', gearbox: 'road', drive: 'twoWheel', wheels: 'std', tyres: 'allTerrain' },
@@ -24,6 +28,14 @@ type GameStore = {
   readonly vehicle: VehicleSetup
   /** Manual by default: the player shifts, revs and feels the engine. */
   readonly transmission: Transmission
+  readonly garageView: GarageView
+  readonly selectedCarSlot: CarSlot | null
+  /** The ground the garage's numbers are for. */
+  readonly garageGround: SurfaceId
+  readonly setGarageView: (view: GarageView) => void
+  readonly selectCarSlot: (slot: CarSlot | null) => void
+  readonly setGarageGround: (ground: SurfaceId) => void
+  readonly installCarPart: <S extends CarSlot>(slot: S, part: CarParts[S]) => void
   readonly setMode: (mode: GameMode) => void
   readonly toggleTransmission: () => void
 }
@@ -32,6 +44,13 @@ export const useGameStore = create<GameStore>((set) => ({
   mode: 'garage',
   vehicle: STARTER_BUGGY,
   transmission: 'manual',
+  garageView: 'engine',
+  selectedCarSlot: null,
+  garageGround: 'asphalt',
+  setGarageView: (garageView) => set({ garageView, selectedCarSlot: null }),
+  selectCarSlot: (selectedCarSlot) => set({ selectedCarSlot }),
+  setGarageGround: (garageGround) => set({ garageGround }),
+  installCarPart: (slot, part) => set((s) => ({ vehicle: withCarPart(s.vehicle, slot, part) })),
   setMode: (mode) => set({ mode }),
   toggleTransmission: () =>
     set((s) => ({ transmission: s.transmission === 'manual' ? 'automatic' : 'manual' })),

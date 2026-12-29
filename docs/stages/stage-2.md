@@ -16,6 +16,7 @@ Order: 2.1, then 2.3–2.6 (drive the buggy on the test ground as early as possi
 
 - A second garage view next to the stand: the body with its six slots (engine, gearbox, running gear, wheels, tyres, brakes), picked with the same module list and picker as the engine.
 - The four numbers from the GDD (top speed, 0–60, steepest climb, cargo) and "Details" (torque, wheel force, mass, stopping distance, brake temperature) from `vehiclePerformance`.
+- As built (see `docs/decisions.md`): engine and car tabs, drive as its own slot, eight numbers without "Details", no cargo or overload warning yet.
 - Warnings before driving out: engine too weak for 4×4, brakes too small for this speed and mass, suspension overloaded.
 
 ## 2.3 Driving simulation

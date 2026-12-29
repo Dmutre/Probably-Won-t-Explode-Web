@@ -8,6 +8,7 @@ import {
   type SurfaceId,
   startDrivetrain,
   stepDrivetrain,
+  type VehicleSetup,
   vehicleMassKg,
   wheelRadiusM,
 } from '../../src/sim'
@@ -41,7 +42,14 @@ export type Sample = {
   readonly z: number
 }
 
-export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0) {
+export const STARTER_CAR: VehicleSetup = {
+  chassis: { body: 'buggy', gearbox: 'road', drive: 'twoWheel', wheels: 'std', tyres: 'allTerrain' },
+  brakes: 'disc',
+  suspension: 'offRoad',
+  cargoKg: 0,
+}
+
+export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0, setup = STARTER_CAR) {
   await RAPIER.init()
   const slopeRad = Math.atan(slopePercent / 100)
   const world = new RAPIER.World({ x: 0, y: -G_M_PER_S2, z: 0 })
@@ -56,9 +64,9 @@ export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0) {
 
   const car: Car = {
     engine: engineStats(referenceBuild({ block: 'inline4' }), gameData, gameData.environment),
-    chassis: { body: 'buggy', gearbox: 'road', drive: 'twoWheel', wheels: 'std', tyres: 'allTerrain' },
-    brakes: 'disc',
-    cargoKg: 0,
+    chassis: setup.chassis,
+    brakes: setup.brakes,
+    cargoKg: setup.cargoKg,
   }
   const massKg = vehicleMassKg(car.engine, car.chassis, 0, vehicleData)
   const chassis = world.createRigidBody(
@@ -79,7 +87,12 @@ export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0) {
     chassis,
   )
   const vehicle = world.createVehicleController(chassis)
-  addWheels(vehicle, vehicleData.suspensions.offRoad, wheelRadiusM(car.chassis, vehicleData), massKg)
+  addWheels(
+    vehicle,
+    vehicleData.suspensions[setup.suspension],
+    wheelRadiusM(car.chassis, vehicleData),
+    massKg,
+  )
 
   const { idleRpm } = gameData.standModel
   const { airTempC } = gameData.environment

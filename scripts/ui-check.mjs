@@ -21,6 +21,7 @@ const viewports = [
 /** Software rendering runs the world slower than real time. */
 const MAX_WAIT_MS = 180_000
 const slots = ['pistons', 'cam', 'plugs', 'fuelSystem', 'boost', 'exhaust', 'cooling']
+const carSlots = ['gearbox', 'drive', 'suspension', 'wheels', 'tyres', 'brakes']
 
 const scenarios = [
   { name: 'idle', run: () => {} },
@@ -47,10 +48,45 @@ const scenarios = [
     },
   },
   {
+    name: 'car',
+    run: (s) => {
+      s.getState().toggleExploded()
+      s.getState().selectSlot(null)
+      window.gameStore.getState().setGarageView('car')
+    },
+  },
+  ...carSlots.map((slot) => ({
+    name: `car-${slot}`,
+    arg: slot,
+    run: (_, picked) => window.gameStore.getState().selectCarSlot(picked),
+  })),
+  {
+    // Every warning the garage can give at once: the weakest engine, 4x4 and sand, then drums on a fast car.
+    name: 'car-warnings',
+    run: (s) => {
+      const game = window.gameStore.getState()
+      s.getState().selectBlock('single')
+      game.selectCarSlot('drive')
+      game.installCarPart('drive', 'fourByFour')
+      game.setGarageGround('softSand')
+    },
+  },
+  {
+    name: 'car-hot-brakes',
+    run: (s) => {
+      const game = window.gameStore.getState()
+      s.getState().selectBlock('v8')
+      game.installCarPart('drive', 'twoWheel')
+      game.installCarPart('brakes', 'drum')
+      game.selectCarSlot('brakes')
+      game.setGarageGround('asphalt')
+    },
+  },
+  {
     name: 'drive',
     run: (s) => {
       const st = s.getState()
-      st.toggleExploded()
+      window.gameStore.getState().installCarPart('brakes', 'disc')
       st.selectSlot(null)
       st.selectBlock('inline4')
       s.getState().installPart('cooling', 'M')
@@ -95,6 +131,7 @@ const scenarios = [
       for (const code of ['KeyW', 'KeyS']) window.dispatchEvent(new KeyboardEvent('keyup', { code }))
       s.getState().clearFailure()
       s.getState().installPart('cooling', 'M')
+      window.gameStore.getState().setGarageView('engine')
       window.gameStore.getState().setMode('garage')
     },
   },

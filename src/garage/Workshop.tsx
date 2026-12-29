@@ -11,7 +11,8 @@ const LEFT_WALL_X = -ROOM_HALF_M
 const BRICK = { width: 0.42, height: 0.14, gap: 0.02, rows: 7 } as const
 const FLOOR_SLAB_M = 1.5
 
-export function Workshop() {
+/** With the engine stand in the middle, or an empty floor for the car. */
+export function Workshop({ hasStand }: { readonly hasStand: boolean }) {
   return (
     <group>
       <Floor />
@@ -24,7 +25,7 @@ export function Workshop() {
       <Barrel position={[-3.8, 0, 1.6]} />
       <JerryCan position={[-3.4, 0, 2.3]} />
       <HangingLamp />
-      <EngineStand />
+      {hasStand && <EngineStand />}
     </group>
   )
 }

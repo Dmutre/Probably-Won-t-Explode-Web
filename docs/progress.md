@@ -2,7 +2,7 @@
 
 **Current stage:** 2, driving (`docs/stages/stage-2.md`). Stage 1 is done; its playtest (1.9) runs in parallel.
 **Direction:** one old man, one car, a line of jobs with constant rewards: "Vision" in the GDD. For now only basic mechanics, until they feel good.
-**Next step:** try the clutch and stalling by hand and tune them (`vehicle.json` → `driving`), then 2.2 for the one car (gearbox, wheels, tyres, brakes). Also open: try the gamepad on real hardware. Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
+**Next step:** play different builds from the car garage, tune how they feel, then the playtest (2.7). Also open: tune the clutch by hand (`vehicle.json` → `driving`); try the gamepad on real hardware. Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
 
 ## Stage 1
 
@@ -31,17 +31,18 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - [x] Handling and looks pass: own tyre model, damped springs, bumpy terrain, scenery, sky, following shadows, dust, smoke, skid marks, road and tyre sounds (see `docs/decisions.md`)
 - [x] 2.8 Clutch, stalling, starter, push-start, grinding gears, wheelspin that revs the engine, shudder at low revs
 - [x] 2.9 Engine heat and failures while driving (the stand's model on the road, including over-revving after a bad downshift)
-- [ ] 2.2 Vehicle in the garage
+- [x] 2.2 Vehicle in the garage (gearbox, drive, suspension, wheels, tyres, brakes for the one car; pickup and cargo later)
 - [ ] 2.7 Playtest
 
 ## Ready for stage 2 (done in stage 1)
 
 - `src/sim/vehicle.ts` and `src/sim/brakes.ts`: top speed, 0–60, steepest climb, brake heat and stopping distance, matching every vehicle and brake fixture. Quest 1–6 thresholds are tests in `tests/quests.test.ts`.
-- `src/data/vehicle.json`: bodies, gearboxes, drive, wheels, brakes, surfaces. Tyres are not modelled yet (grip comes from the surface).
+- `src/data/vehicle.json`: bodies, gearboxes, drive, wheels, brakes, surfaces. Tyres and suspension came with 2.1.
 - Next: a test level to try the stand and the vehicle numbers together.
 
 ## Known issues
 
+- The garage's 0–60 leaves out shift time: the pulling gearbox with 4×4 shows 3.2 s and drives 4.5 s, a road build 3.7 s and 4.0 s.
 - Handling is tuned for the buggy with the inline four. Check the Rattler and the V8 in the playtest.
 - The gamepad code is only tested for its stick curve, not with a real controller.
 - The drive scene is about 125k triangles and 350–420 draw calls (budget 200k triangles); 146–199 fps at 1366×768 on Intel Iris Xe.

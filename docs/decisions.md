@@ -2,6 +2,16 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-30 (the car in the garage)
+
+- **The garage has two tabs, engine and car**, with the same part list on the left, options on the right and numbers below. The car is the very model that drives, standing on its springs at the height Rapier gives it (tested), with the stand's engine on board.
+- **Six choices for the one car:** gearbox, drive, suspension, wheels, tyres, brakes. Gearbox and drive are separate slots, because they answer different questions. All parts are free until there is money.
+- **Every part looks different on the car:** gearbox size and colour, orange driven shafts, spring colour and thickness, wheel size, tread, drums or discs with calipers. Hot brakes glow on the road.
+- **Numbers are for a chosen ground** (asphalt, dirt, sand, mud); an option lists only what it changes. All eight numbers are in view, so there is no "Details" button. Cargo is left out until there is cargo.
+- **Brakes are judged by ten hard stops from the car's own top speed** to 60 km/h, 12 s apart (`vehicle.json` → `brakeCheck`).
+- **Warnings never block driving out:** brakes that fade or burn, 4×4 that makes a weak engine worse in sand, a car that can't move on this ground. The overloaded-suspension warning waits for cargo.
+- **G on the pad opens the car tab.**
+
 ## 2026-12-30 (engine heat and failures on the road)
 
 - **The stand and the road share one engine condition model** (`src/sim/engineHealth.ts`): temperature, stress per cause, lost power, the part that breaks.

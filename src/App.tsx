@@ -1,7 +1,11 @@
 import { Canvas } from '@react-three/fiber'
 import { lazy, Suspense } from 'react'
+import { CarScene } from './garage/CarScene'
 import { StandScene } from './garage/StandScene'
 import { useGameStore } from './store/gameStore'
+import { CarNumbersPanel } from './ui/CarNumbersPanel'
+import { CarPanel } from './ui/CarPanel'
+import { CarPicker } from './ui/CarPicker'
 import { ControlPanel } from './ui/ControlPanel'
 import { DriveHud } from './ui/DriveHud'
 import { FailureDialog } from './ui/FailureDialog'
@@ -13,25 +17,35 @@ import { TorqueGraph } from './ui/TorqueGraph'
 // Driving pulls in the physics engine (Rapier, WebAssembly); the garage loads without it.
 const DriveScene = lazy(() => import('./world/DriveScene').then((m) => ({ default: m.DriveScene })))
 
+const GARAGE_CAMERA = { position: [2.2, 1.8, 2.6], fov: 45 } as const
+
 export function App() {
   const mode = useGameStore((s) => s.mode)
   return mode === 'drive' ? <Drive /> : <Garage />
 }
 
 function Garage() {
+  const view = useGameStore((s) => s.garageView)
+  const isCar = view === 'car'
   return (
     <>
-      <Canvas camera={{ position: [2.2, 1.8, 2.6], fov: 45 }} shadows dpr={[1, 2]}>
-        <StandScene />
+      <Canvas key={view} camera={GARAGE_CAMERA} shadows dpr={[1, 2]}>
+        {isCar ? <CarScene /> : <StandScene />}
       </Canvas>
       <aside className="panel sidebar">
         <TopBar />
-        <ModulePanel />
+        {isCar ? <CarPanel /> : <ModulePanel />}
       </aside>
-      <PartPicker />
+      {isCar ? <CarPicker /> : <PartPicker />}
       <div className="bottom">
-        <ControlPanel />
-        <TorqueGraph />
+        {isCar ? (
+          <CarNumbersPanel />
+        ) : (
+          <>
+            <ControlPanel />
+            <TorqueGraph />
+          </>
+        )}
       </div>
       <FailureDialog />
     </>

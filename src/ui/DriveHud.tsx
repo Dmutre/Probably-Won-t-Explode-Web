@@ -113,6 +113,8 @@ function BreakdownNotice({ failure }: { readonly failure: EngineFailure }) {
   const t = useT()
   const towHome = () => {
     useStandStore.getState().clearFailure()
+    // To the engine, wherever the player drove out from: that is where the broken part's slot is.
+    useGameStore.getState().setGarageView('engine')
     useGameStore.getState().setMode('garage')
   }
   return (
@@ -144,6 +146,16 @@ function StrainNotice({ cause, level }: { readonly cause: FailureCause; readonly
   )
 }
 
+function HotBrakesNotice() {
+  const t = useT()
+  return (
+    <output className="panel drive-notice">
+      <strong className="notice-warning">{t('warning.brakes')}</strong>
+      <span>{t('strain.brakes')}</span>
+    </output>
+  )
+}
+
 /** Why the engine died and how to start it again, or what the gearbox did not like. */
 function EngineNotice() {
   const t = useT()
@@ -152,10 +164,12 @@ function EngineNotice() {
   const cause = useDriveStore((s) => s.stallCause)
   const notice = useDriveStore((s) => s.notice)
   const strain = useDriveStore((s) => s.strain)
+  const brakes = useGameStore((s) => s.vehicle.brakes)
+  const areBrakesHot = useDriveStore((s) => s.brakeTempC >= vehicleData.brakes[brakes].fadeTempC)
   const failure = useStandStore((s) => s.stand.failure)
   if (failure) return <BreakdownNotice failure={failure} />
   if (isEngineRunning && strain) return <StrainNotice {...strain} />
-  if (isEngineRunning && notice !== 'gearGrind') return null
+  if (isEngineRunning && notice !== 'gearGrind') return areBrakesHot ? <HotBrakesNotice /> : null
   if (isEngineRunning) {
     return (
       <output className="panel drive-notice">

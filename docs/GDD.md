@@ -276,7 +276,7 @@ On asphalt (grip 0.8), drums stop from 160 km/h in 144 m; disc and sport brakes 
 
 ### What the player sees
 
-The garage shows four plain numbers: **top speed, 0–60 km/h, steepest climb, cargo**. Torque, wheel force, mass, stopping distance and brake temperature are behind a "Details" button.
+The garage shows the car's numbers for a chosen ground (asphalt, dirt, sand, mud): **top speed, 0–60 km/h, steepest climb**, grip, stopping distance, brake temperature, clearance and mass. Cargo joins them with the first haul job.
 
 | Build | Top speed | 0–60 km/h | Climb |
 | --- | --- | --- | --- |

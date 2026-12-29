@@ -167,6 +167,12 @@
     "maxGradeSine": 0.99,
     "fadedFrictionShare": 0.4
   },
+  "brakeCheck": {
+    "toKmh": 60,
+    "stops": 10,
+    "intervalS": 12,
+    "stopFromKmh": 100
+  },
   "driving": {
     "upshiftShareOfPeakPowerRpm": 1.05,
     "downshiftShareOfPeakTorqueRpm": 0.85,

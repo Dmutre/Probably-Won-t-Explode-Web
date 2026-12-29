@@ -1,6 +1,6 @@
 import { Physics } from '@react-three/rapier'
 import { EngineAudio } from '../garage/EngineAudio'
-import { RenderInfo } from '../garage/StandScene'
+import { RenderInfo } from '../garage/GarageRoom'
 import { palette } from '../ui/palette'
 import { DriveEffects } from './DriveEffects'
 import { Ground } from './Ground'

@@ -1,3 +1,4 @@
+import type { BrakeCheck } from './carSetup'
 import { G_M_PER_S2, kmhToMs, msToKmh } from './constants'
 import type { DrivingModel } from './driving'
 import { clamp, torqueAt } from './engine'
@@ -85,6 +86,8 @@ export type VehicleData = {
   readonly brakes: Readonly<Record<BrakesId, BrakesSpec>>
   readonly surfaces: Readonly<Record<SurfaceId, SurfaceSpec>>
   readonly model: VehicleModel
+  /** The row of hard stops the garage judges brakes by. */
+  readonly brakeCheck: BrakeCheck
 }
 
 export type Chassis = {
