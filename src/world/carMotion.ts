@@ -1,0 +1,40 @@
+import type { SurfaceId } from '../sim'
+
+// What the car is doing right now, written by the physics and read by everything that only shows it: the
+// camera, dust, skid marks, brake lights and road noise. Mutable on purpose: it changes every step.
+
+export type WheelContact = {
+  isInContact: boolean
+  x: number
+  y: number
+  z: number
+  /** Past 1 the tyre slides sideways or drags. */
+  slipShare: number
+  /** 0–1: how much faster the wheel spins than the car moves. */
+  wheelspin: number
+  isLocked: boolean
+  surface: SurfaceId
+}
+
+const wheelAtRest = (): WheelContact => ({
+  isInContact: false,
+  x: 0,
+  y: 0,
+  z: 0,
+  slipShare: 0,
+  wheelspin: 0,
+  isLocked: false,
+  surface: 'asphalt',
+})
+
+export const carMotion = {
+  speedMs: 0,
+  /** Smoothed acceleration along the car and to its right, for the camera and the driver's head. */
+  accelerationMs2: 0,
+  sideAccelerationMs2: 0,
+  steerRad: 0,
+  isBraking: false,
+  /** Hardest landing not yet heard, as a change of vertical speed; the sound takes it and resets it. */
+  bumpMs: 0,
+  wheels: [wheelAtRest(), wheelAtRest(), wheelAtRest(), wheelAtRest()] as const,
+}

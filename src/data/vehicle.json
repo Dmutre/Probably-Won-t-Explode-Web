@@ -173,12 +173,37 @@
     "shiftCooldownS": 0.35,
     "reverseShareOfFirstGear": 1.0,
     "maxReverseKmh": 15,
-    "maxSteerRad": 0.55,
-    "steerHalvesAtKmh": 60,
     "upshiftMaxShareOfRedline": 0.97,
     "shiftTimeS": 0.22,
     "maxReverseEngageMs": 1.0,
     "launchRpmShareOfPeakTorque": 0.7,
     "engineBrakeMinShareOfIdle": 1.1
+  },
+  "handling": {
+    "lateralCurves": {
+      "asphalt": { "stiffnessPerRad": 12, "shape": 1.4 },
+      "dirt": { "stiffnessPerRad": 8, "shape": 1.35 },
+      "sand": { "stiffnessPerRad": 6, "shape": 1.3 },
+      "mud": { "stiffnessPerRad": 6, "shape": 1.3 }
+    },
+    "lateralGripMultiplier": 1.25,
+    "rearLateralGripMultiplier": 1.1,
+    "minLateralShare": 0.65,
+    "lockedGripShare": 0.8,
+    "staticBelowMs": 1,
+    "slipAboveMs": 3,
+    "stopSharePerStep": 0.5,
+    "maxSteerRad": 0.6,
+    "lockSlipShare": 0.5,
+    "casterShare": 0.9,
+    "easeOffSlideRad": 0.7,
+    "slideFromPeakShare": 0.7,
+    "slideFadeShare": 1.2,
+    "casterFromMs": 1.5,
+    "casterFullMs": 4,
+    "compressionDamping": 0.35,
+    "reboundDamping": 0.55,
+    "angularDampingPerS": 1.2,
+    "gyrationRadiusM": { "pitch": 0.95, "yaw": 1.05, "roll": 0.55 }
   }
 }

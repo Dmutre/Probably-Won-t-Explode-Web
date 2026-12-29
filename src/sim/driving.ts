@@ -34,9 +34,6 @@ export type DrivingModel = {
   readonly launchRpmShareOfPeakTorque: number
   /** Engine braking only above this share of idle, so a car rolling at idle doesn't jerk. */
   readonly engineBrakeMinShareOfIdle: number
-  readonly maxSteerRad: number
-  /** Steering lock halves at this speed: arcade-friendly, so high speed doesn't flip the car. */
-  readonly steerHalvesAtKmh: number
 }
 
 export type Transmission = 'manual' | 'automatic'
@@ -63,8 +60,6 @@ export type DriveInput = {
   readonly throttle: number
   /** 0–1. */
   readonly brake: number
-  /** −1 (left) to 1 (right). */
-  readonly steer: number
   /** A gear change asked for this step: +1 up, −1 down (manual box). */
   readonly shift: -1 | 0 | 1
 }
@@ -89,7 +84,8 @@ export type DriveOutput = {
   readonly brakeForceN: number
   /** Rolling resistance plus drag, N, always against the motion. */
   readonly resistanceN: number
-  readonly steerRad: number
+  /** Force the engine asks for over what the driven tyres hold: past 1 they spin. */
+  readonly tractionUse: number
 }
 
 const RAD_PER_S_PER_RPM = (2 * Math.PI) / 60
@@ -322,7 +318,6 @@ export function stepDrivetrain(
     conditions.rollingResistance,
     data.model.halfAirDensityKgPerM3,
   )
-  const steerLock = model.maxSteerRad / (1 + msToKmh(Math.abs(speedMs)) / model.steerHalvesAtKmh)
 
   return {
     state: {
@@ -338,7 +333,7 @@ export function stepDrivetrain(
       driveForceN,
       brakeForceN,
       resistanceN: resistance,
-      steerRad: clamp(input.steer, -1, 1) * steerLock,
+      tractionUse: Math.abs(rawForceN) / tractionN,
     },
   }
 }

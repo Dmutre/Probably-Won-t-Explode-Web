@@ -24,6 +24,23 @@ export type Ramp = {
   readonly plateauM: number
 }
 
+/** Heights and wave lengths of the ground; the runway, the ramps and the garage pad stay flat. */
+export type TerrainSpec = {
+  readonly cellM: number
+  readonly flatMarginM: number
+  readonly bumpHeightM: number
+  readonly bumpLengthM: number
+  readonly duneHeightM: number
+  readonly duneLengthM: number
+  readonly rutHeightM: number
+  readonly rutLengthM: number
+  readonly zoneEdgeM: number
+  /** The hills round the edge of the map, which keep the car in. */
+  readonly rimWidthM: number
+  readonly rimHeightM: number
+  readonly rimLengthM: number
+}
+
 export const testGround = groundJson as {
   readonly size: { readonly widthM: number; readonly lengthM: number }
   readonly baseSurface: SurfaceId
@@ -37,7 +54,18 @@ export const testGround = groundJson as {
     readonly coneSpacingM: number
     readonly laneHalfWidthM: number
   }
+  readonly speedBoards: readonly { readonly speedKmh: number; readonly z: number }[]
+  readonly terrain: TerrainSpec
+  readonly scenery: {
+    readonly trees: number
+    readonly rocks: number
+    readonly tufts: number
+    readonly roadClearanceM: number
+  }
 }
+
+/** Where the map starts along z; x is centred on the runway. */
+export const GROUND_MIN_Z_M = -100
 
 /** Rise of a ramp: grade is rise over run, so the slope angle is atan(grade). */
 export function rampAngleRad(ramp: Ramp): number {
@@ -48,9 +76,13 @@ export function rampHeightM(ramp: Ramp): number {
   return ramp.lengthM * (ramp.gradePercent / 100)
 }
 
+/** Where the down-slope reaches the ground again. */
+export function rampEndZ(ramp: Ramp): number {
+  return ramp.z + ramp.lengthM + ramp.plateauM + ramp.lengthM
+}
+
 function isOnRamp(ramp: Ramp, x: number, z: number): boolean {
-  const end = ramp.z + ramp.lengthM + ramp.plateauM + ramp.lengthM
-  return Math.abs(x - ramp.x) <= ramp.widthM / 2 && z >= ramp.z && z <= end
+  return Math.abs(x - ramp.x) <= ramp.widthM / 2 && z >= ramp.z && z <= rampEndZ(ramp)
 }
 
 /** The surface under a point: ramps are paved, zones override the ground, anywhere else is dirt. */

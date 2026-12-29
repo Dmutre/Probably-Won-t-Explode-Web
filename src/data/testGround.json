@@ -13,5 +13,21 @@
     { "gradePercent": 15, "x": 45, "z": 30, "widthM": 8, "lengthM": 16, "plateauM": 8 },
     { "gradePercent": 25, "x": 60, "z": 30, "widthM": 8, "lengthM": 12, "plateauM": 8 }
   ],
-  "brakeZone": { "startZ": 700, "endZ": 800, "coneSpacingM": 10, "laneHalfWidthM": 6 }
+  "brakeZone": { "startZ": 700, "endZ": 800, "coneSpacingM": 10, "laneHalfWidthM": 6 },
+  "speedBoards": [{ "speedKmh": 60, "z": 60 }, { "speedKmh": 100, "z": 200 }, { "speedKmh": 140, "z": 440 }],
+  "terrain": {
+    "cellM": 5,
+    "flatMarginM": 14,
+    "bumpHeightM": 0.55,
+    "bumpLengthM": 24,
+    "duneHeightM": 0.9,
+    "duneLengthM": 15,
+    "rutHeightM": 0.3,
+    "rutLengthM": 9,
+    "zoneEdgeM": 10,
+    "rimWidthM": 45,
+    "rimHeightM": 20,
+    "rimLengthM": 60
+  },
+  "scenery": { "trees": 230, "rocks": 90, "tufts": 2200, "roadClearanceM": 22 }
 }

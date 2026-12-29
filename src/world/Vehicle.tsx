@@ -1,5 +1,4 @@
 import type { DynamicRayCastVehicleController } from '@dimforge/rapier3d-compat'
-import { useFrame } from '@react-three/fiber'
 import {
   CuboidCollider,
   type RapierRigidBody,
@@ -8,7 +7,7 @@ import {
   useRapier,
 } from '@react-three/rapier'
 import { useEffect, useMemo, useRef } from 'react'
-import { type Group, Quaternion, Vector3 } from 'three'
+import type { Group } from 'three'
 import { gameData, vehicleData } from '../data'
 import { engineTelemetry } from '../garage/motion'
 import {
@@ -16,52 +15,50 @@ import {
   type DrivetrainState,
   startDrivetrain,
   stepDrivetrain,
-  tyreGrip,
   vehicleMassKg,
   wheelRadiusM,
 } from '../sim'
 import { msToKmh, TORQUE_RPM_PER_KW } from '../sim/constants'
 import { useDriveStore, useGameStore } from '../store/gameStore'
 import { useStandStore } from '../store/standStore'
-import { BuggyBody, WheelModel } from './BuggyModel'
+import { BuggyBody } from './BuggyModel'
 import { ChaseCamera } from './ChaseCamera'
+import { carMotion } from './carMotion'
+import { readGamepad } from './gamepad'
+import { Sunlight } from './Sunlight'
 import { isOnGaragePad, rampAt, surfaceAt, testGround } from './testGround'
-import { readControls, smoothSteer, useHeldKeys, useShiftRequests } from './useDriveKeys'
+import { PEDALS_AT_REST, type Pedals, stepPedals, useHeldKeys, useShiftRequests } from './useDriveKeys'
+import {
+  addWheels,
+  applyResistance,
+  applyTyreForces,
+  CHASSIS_HALF_EXTENTS,
+  chassisMassProperties,
+  createBodyMotion,
+  groundGradePercent,
+  measureBody,
+} from './vehiclePhysics'
+import { Wheels } from './Wheels'
 
-// The buggy on the test ground. Rapier's ray-cast vehicle handles wheels, springs and contact; every force
-// comes from our drivetrain (src/sim/driving.ts): engine torque through the gears, traction, brakes, drag.
+// The buggy on the test ground. Rapier's ray-cast vehicle handles the springs and contact; every other force
+// comes from src/sim: engine torque through the gears (driving.ts) and what the tyres make of it (handling.ts).
 
-/** Wheel mount points in the chassis frame: x across, z forward (+z is the front). */
-const TRACK_HALF_M = 0.78
-const AXLE_Z_M = { front: 1.15, rear: -1.05 }
-const MOUNT_Y_M = -0.05
-const CHASSIS_HALF_EXTENTS: [number, number, number] = [0.7, 0.22, 1.4]
-const FORWARD_AXIS_Z = 2
-const WHEEL_DIRECTION = { x: 0, y: -1, z: 0 }
-const WHEEL_AXLE = { x: -1, y: 0, z: 0 }
-/** Rapier's friction slip is a tyre's grip multiplier; arcade-leaning lateral grip keeps it drivable. */
-const LATERAL_GRIP_BOOST = 1.6
-const SPAWN_HEIGHT_M = 1.2
+const SPAWN_HEIGHT_M = 0.62
+/** Below the map: the car got over the hills, put it back. */
+const LOST_BELOW_M = -10
 const ZERO_TO_60_KMH = 60
-
-type WheelMount = { readonly x: number; readonly z: number; readonly isFront: boolean }
-const WHEELS: readonly WheelMount[] = [
-  { x: TRACK_HALF_M, z: AXLE_Z_M.front, isFront: true },
-  { x: -TRACK_HALF_M, z: AXLE_Z_M.front, isFront: true },
-  { x: TRACK_HALF_M, z: AXLE_Z_M.rear, isFront: false },
-  { x: -TRACK_HALF_M, z: AXLE_Z_M.rear, isFront: false },
-]
+const ACCELERATION_SMOOTHING_PER_S = 6
 
 export function Vehicle() {
   const stats = useStandStore((s) => s.stats)
   const setup = useGameStore((s) => s.vehicle)
   const resetCount = useDriveStore((s) => s.resetCount)
   const body = useRef<RapierRigidBody>(null)
+  const model = useRef<Group>(null)
   const controller = useRef<DynamicRayCastVehicleController | null>(null)
-  const wheelGroups = useRef<(Group | null)[]>([])
   const keys = useHeldKeys()
   const shifts = useShiftRequests()
-  const { world } = useRapier()
+  const { world, rapier } = useRapier()
 
   const car: Car | null = useMemo(
     () =>
@@ -74,41 +71,35 @@ export function Vehicle() {
   const { idleRpm } = gameData.standModel
   const airTempC = gameData.environment.airTempC
 
+  const bodyMotion = useRef(createBodyMotion())
   const drive = useRef<DriveMemory>({
     state: startDrivetrain(airTempC, idleRpm),
-    steer: 0,
+    pedals: PEDALS_AT_REST,
+    padButtons: { isShiftUp: false, isShiftDown: false, isReset: false },
+    lastVelocity: { forwardMs: 0, verticalMs: 0 },
     runStartS: 0,
     isTiming: false,
     timeS: 0,
   })
 
+  const massProperties = useMemo(() => chassisMassProperties(massKg), [massKg])
+
   useEffect(() => {
     const chassis = body.current
     if (!chassis) return
     const vehicle = world.createVehicleController(chassis)
-    // Rapier's controller assumes the chassis drives along x; this car's nose points along +z.
-    vehicle.setIndexForwardAxis = FORWARD_AXIS_Z
-    for (const wheel of WHEELS) {
-      vehicle.addWheel(
-        { x: wheel.x, y: MOUNT_Y_M, z: wheel.z },
-        WHEEL_DIRECTION,
-        WHEEL_AXLE,
-        suspension.travelM,
-        radiusM,
-      )
-    }
-    WHEELS.forEach((_, i) => {
-      vehicle.setWheelSuspensionStiffness(i, suspension.stiffness)
-      vehicle.setWheelMaxSuspensionTravel(i, suspension.travelM)
-      vehicle.setWheelMaxSuspensionForce(i, massKg * 9.81 * 4)
-      vehicle.setWheelSideFrictionStiffness(i, 1)
-    })
+    addWheels(vehicle, suspension, radiusM, massKg)
     controller.current = vehicle
     return () => {
       world.removeVehicleController(vehicle)
       controller.current = null
     }
   }, [world, radiusM, suspension, massKg])
+
+  // Dev only: lets a headless browser put the car anywhere on the map.
+  useEffect(() => {
+    if (import.meta.env.DEV) Object.assign(window, { carBody: body, carMotion })
+  }, [])
 
   // R (or the HUD button) puts the car back on the start line.
   useEffect(() => {
@@ -124,10 +115,13 @@ export function Vehicle() {
     chassis.setLinvel({ x: 0, y: 0, z: 0 }, true)
     chassis.setAngvel({ x: 0, y: 0, z: 0 }, true)
     drive.current.state = startDrivetrain(airTempC, idleRpm)
+    drive.current.pedals = PEDALS_AT_REST
+    drive.current.lastVelocity = { forwardMs: 0, verticalMs: 0 }
   }, [resetCount, airTempC, idleRpm])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.repeat) return
       if (event.code === 'KeyR') useDriveStore.getState().requestReset()
       if (event.code === 'KeyM') useGameStore.getState().toggleTransmission()
       if (event.code === 'KeyG' && useDriveStore.getState().isOnGaragePad)
@@ -142,84 +136,62 @@ export function Vehicle() {
     const chassis = body.current
     if (!vehicle || !chassis || !car) return
     const dtS = physics.timestep
-    const position = chassis.translation()
-    const surfaceId = surfaceAt(position.x, position.z)
-    const conditions = { cargoKg: car.cargoKg, ...vehicleData.surfaces[surfaceId] }
-    const controls = readControls(keys.current)
     const d = drive.current
-    d.steer = smoothSteer(d.steer, controls.steerTarget, dtS)
-    const speedMs = vehicle.currentVehicleSpeed()
+    const position = chassis.translation()
+    if (position.y < LOST_BELOW_M) useDriveStore.getState().requestReset()
 
+    // Springs first: they decide how much weight each tyre carries. Loose cones are not ground.
+    vehicle.updateVehicle(dtS, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC)
+    const motion = bodyMotion.current
+    measureBody(chassis, motion)
+
+    const pad = readGamepad()
+    const padShift = padShiftRequest(d, pad)
+    d.pedals = stepPedals(d.pedals, keys.current, pad, dtS)
+    const surfaceId = surfaceAt(position.x, position.z)
     const { engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm } = gameData.standModel
-    const environment = {
-      idleRpm,
-      airTempC,
-      engineBrakeNmPerLitre,
-      frictionNmPerLitrePerKrpm,
-      transmission: useGameStore.getState().transmission,
-    }
+    const { transmission } = useGameStore.getState()
     const step = stepDrivetrain(
       d.state,
-      { throttle: controls.throttle, brake: controls.brake, steer: d.steer, shift: shifts.current.take() },
-      speedMs,
+      { throttle: d.pedals.throttle, brake: d.pedals.brake, shift: padShift || shifts.current.take() },
+      motion.forwardMs,
       dtS,
       car,
-      conditions,
-      environment,
+      { cargoKg: car.cargoKg, ...vehicleData.surfaces[surfaceId] },
+      { idleRpm, airTempC, engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm, transmission },
       vehicleData,
       vehicleData.driving,
     )
     d.state = step.state
-    const { driveForceN, brakeForceN, resistanceN, steerRad } = step.output
-    const isFourByFour = car.chassis.drive === 'fourByFour'
-    const driven = WHEELS.filter((w) => isFourByFour || !w.isFront).length
-
-    WHEELS.forEach((wheel, i) => {
-      const isDriven = isFourByFour || !wheel.isFront
-      vehicle.setWheelEngineForce(i, isDriven ? driveForceN / driven : 0)
-      // Rapier's brake is an impulse per step: force × dt, shared over four wheels.
-      vehicle.setWheelBrake(i, (brakeForceN / WHEELS.length) * dtS)
-      vehicle.setWheelSteering(i, wheel.isFront ? -steerRad : 0)
-      const contact = vehicle.wheelContactPoint(i)
-      const wheelSurface = contact ? surfaceAt(contact.x, contact.z) : surfaceId
-      const wheelConditions = { ...conditions, ...vehicleData.surfaces[wheelSurface] }
-      vehicle.setWheelFrictionSlip(
-        i,
-        tyreGrip(car.chassis, wheelConditions, vehicleData) * LATERAL_GRIP_BOOST,
-      )
+    applyTyreForces(vehicle, chassis, motion, {
+      car,
+      massKg,
+      output: step.output,
+      pedals: d.pedals,
+      surfaceId,
+      dtS,
     })
+    applyResistance(chassis, step.output.resistanceN, dtS)
 
-    // Rolling resistance and drag act against the motion: F = c_rr·m·g + ½ρ·CdA·v².
-    const velocity = chassis.linvel()
-    const speed = Math.hypot(velocity.x, velocity.y, velocity.z)
-    chassis.resetForces(true)
-    if (speed > 0.05) {
-      const scale = -resistanceN / speed
-      chassis.addForce({ x: velocity.x * scale, y: velocity.y * scale, z: velocity.z * scale }, true)
-    }
-    vehicle.updateVehicle(dtS)
-
-    publish(d, speedMs, controls.throttle, car, position.x, position.z, chassis, dtS)
-  })
-
-  // Wheels: spring travel, steering and spin from the controller, drawn in the chassis frame.
-  useFrame(() => {
-    const vehicle = controller.current
-    if (!vehicle) return
-    WHEELS.forEach((wheel, i) => {
-      const group = wheelGroups.current[i]
-      if (!group) return
-      const suspensionLength = vehicle.wheelSuspensionLength(i) ?? suspension.travelM
-      group.position.set(wheel.x, MOUNT_Y_M - suspensionLength, wheel.z)
-      group.rotation.set(vehicle.wheelRotation(i) ?? 0, vehicle.wheelSteering(i) ?? 0, 0, 'YXZ')
-    })
+    // An automatic in reverse brakes with the throttle pedal.
+    const isReversing = transmission === 'automatic' && d.state.gear < 0
+    carMotion.isBraking = (isReversing ? d.pedals.throttle : d.pedals.brake) > 0.05
+    publishMotion(d, motion.forwardMs, chassis.linvel().y, chassis.angvel().y, dtS)
+    publishDashboard(
+      d,
+      motion.forwardMs,
+      car,
+      position.x,
+      position.z,
+      groundGradePercent(vehicle, motion),
+      dtS,
+    )
   })
 
   if (!car) return null
   const { spawn } = testGround
   return (
     <>
-      <ChaseCamera body={body} />
       <RigidBody
         ref={body}
         colliders={false}
@@ -227,51 +199,71 @@ export function Vehicle() {
         rotation={[0, spawn.headingRad, 0]}
         ccd
         canSleep={false}
-        angularDamping={0.6}
+        angularDamping={vehicleData.handling.angularDampingPerS}
       >
-        {/* Mass sits low (engine, frame), so the collider centre is a little below the body's middle. */}
-        <CuboidCollider args={CHASSIS_HALF_EXTENTS} mass={massKg} position={[0, -0.05, 0]} />
-        <BuggyBody />
-        {WHEELS.map((wheel, i) => (
-          <group
-            key={`${wheel.x}:${wheel.z}`}
-            ref={(group) => {
-              wheelGroups.current[i] = group
-            }}
-          >
-            <WheelModel radiusM={radiusM} side={Math.sign(wheel.x)} />
-          </group>
-        ))}
+        <CuboidCollider args={CHASSIS_HALF_EXTENTS} massProperties={massProperties} friction={0.4} />
+        <group ref={model}>
+          <BuggyBody />
+          <Wheels controller={controller} radiusM={radiusM} restLengthM={suspension.travelM} />
+        </group>
       </RigidBody>
+      <ChaseCamera target={model} />
+      <Sunlight target={model} />
     </>
   )
 }
 
-const UP = new Vector3(0, 1, 0)
-const FORWARD = new Vector3(0, 0, 1)
-const scratchQuat = new Quaternion()
-const scratchForward = new Vector3()
-
 type DriveMemory = {
   state: DrivetrainState
-  steer: number
+  pedals: Pedals
+  padButtons: { isShiftUp: boolean; isShiftDown: boolean; isReset: boolean }
+  lastVelocity: { forwardMs: number; verticalMs: number }
   runStartS: number
   isTiming: boolean
   timeS: number
 }
 
+/** One shift per press of a gamepad's bumper; also handles its reset button. */
+function padShiftRequest(d: DriveMemory, pad: ReturnType<typeof readGamepad>): -1 | 0 | 1 {
+  const before = d.padButtons
+  const { isShiftUp = false, isShiftDown = false, isReset = false } = pad ?? {}
+  d.padButtons = { isShiftUp, isShiftDown, isReset }
+  if (isReset && !before.isReset) useDriveStore.getState().requestReset()
+  if (isShiftUp && !before.isShiftUp) return 1
+  if (isShiftDown && !before.isShiftDown) return -1
+  return 0
+}
+
+/** Speeds and accelerations for the camera, the driver and the sound. */
+function publishMotion(
+  d: DriveMemory,
+  forwardMs: number,
+  verticalMs: number,
+  yawRadPerS: number,
+  dtS: number,
+) {
+  const ease = 1 - Math.exp(-ACCELERATION_SMOOTHING_PER_S * dtS)
+  const accelerationMs2 = (forwardMs - d.lastVelocity.forwardMs) / dtS
+  carMotion.speedMs = forwardMs
+  carMotion.accelerationMs2 += (accelerationMs2 - carMotion.accelerationMs2) * ease
+  // Turning right is a negative yaw rate, and pulls the car to the right: a = v·ω.
+  carMotion.sideAccelerationMs2 += (-forwardMs * yawRadPerS - carMotion.sideAccelerationMs2) * ease
+  carMotion.bumpMs = Math.max(carMotion.bumpMs, verticalMs - d.lastVelocity.verticalMs)
+  d.lastVelocity = { forwardMs, verticalMs }
+}
+
 /** Telemetry for the engine model and sound, and the dashboard: speed, gear, 0–60 timer, grade. */
-function publish(
+function publishDashboard(
   d: DriveMemory,
   speedMs: number,
-  throttle: number,
   car: Car,
   x: number,
   z: number,
-  chassis: RapierRigidBody,
+  gradePercent: number,
   dtS: number,
 ) {
   d.timeS += dtS
+  const { throttle } = d.pedals
   const speedKmh = msToKmh(Math.abs(speedMs))
   const torqueNm = Math.max(0, d.state.engineTorqueNm)
   Object.assign(engineTelemetry, {
@@ -294,13 +286,6 @@ function publish(
     zeroTo60S = d.timeS - d.runStartS
     d.isTiming = false
   }
-
-  const rotation = chassis.rotation()
-  scratchQuat.set(rotation.x, rotation.y, rotation.z, rotation.w)
-  scratchForward.copy(FORWARD).applyQuaternion(scratchQuat)
-  // Grade under the car from its pitch: rise over run, in percent.
-  const rise = scratchForward.dot(UP)
-  const run = Math.sqrt(Math.max(1e-6, 1 - rise * rise))
   const ramp = rampAt(x, z)
 
   useDriveStore.setState({
@@ -309,7 +294,7 @@ function publish(
     rpm: d.state.engineRpm,
     brakeTempC: d.state.brakeTempC,
     surface: ramp ? `ramp${ramp.gradePercent}` : surfaceAt(x, z),
-    gradePercent: Math.abs(rise / run) * 100,
+    gradePercent,
     bestSpeedKmh: Math.max(store.bestSpeedKmh, speedKmh),
     zeroTo60S,
     isOnGaragePad: isOnGaragePad(x, z),

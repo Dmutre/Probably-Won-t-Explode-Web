@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import type { BlockId } from '../sim/types'
 import { createDriveVoice, type DriveVoice } from './driveSound'
 import { engineSoundProfiles } from './profiles'
+import { createRoadVoice, type RoadSoundState, type RoadVoice } from './roadSound'
 import { burst, type SfxOutput, thump } from './sfx'
 import { createStarterVoice, type StarterVoice } from './starterSound'
 
@@ -33,6 +34,7 @@ let master: GainNode | null = null
 let voice: EngineVoice | null = null
 let starter: StarterVoice | null = null
 let drive: DriveVoice | null = null
+let road: RoadVoice | null = null
 
 export const useAudioSettings = create<{ isMuted: boolean; toggleMute: () => void }>((set, get) => ({
   isMuted: false,
@@ -58,6 +60,7 @@ export function unlockAudio(): void {
   voice = createEngineVoice(context, master)
   starter = createStarterVoice(output)
   drive = createDriveVoice(output)
+  road = createRoadVoice(output)
 }
 
 function whiteNoise(ctx: AudioContext, seconds: number): AudioBuffer {
@@ -135,6 +138,18 @@ export function updateEngineSound(state: EngineSoundState): void {
     cylinders: state.cylinders,
     exhaustLoudnessDb: state.exhaustLoudnessDb,
   })
+}
+
+/** Tyres and wind while driving; `null` fades them out when the car is left. */
+export function updateRoadSound(state: RoadSoundState | null): void {
+  road?.update(state)
+}
+
+/** The car landing on its springs, 0–1. */
+export function playLanding(strength: number): void {
+  if (!output) return
+  thump(output, 90, 38, 0.18, 0.5 * strength)
+  burst(output, { durationS: 0.08, filterHz: 900, volume: 0.2 * strength })
 }
 
 /** A misfire: the unburnt mixture pops in the exhaust. */

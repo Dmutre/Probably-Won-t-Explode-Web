@@ -2,6 +2,18 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-29 (stage 2: handling and looks)
+
+- **Tyre forces are ours, Rapier only does springs and contact.** `src/sim/handling.ts` computes each wheel's cornering force from its slip angle (Pacejka curve per ground), shares grip between pulling, braking and cornering, and `src/world/vehiclePhysics.ts` pushes the body at the contact points. Weight transfer, body roll and slides follow from that. ~~Tyre friction for Rapier is grip × 1.6~~ and ~~steering lock halves at 60 km/h~~ are cancelled.
+- **Named arcade allowances** (all in `vehicle.json` → `handling`): cornering grip ×1.25; a tyre keeps 65% of its cornering grip while pulling or braking; caster countersteers a slide; the driver eases the wheel as a slide deepens, so holding a key drifts instead of spinning; angular damping 1.2/s. Rear tyres grip 10% more because they are wider. The steering lock is the tightest turn the tyres can hold at that speed.
+- **Space is a real handbrake**: it locks the rear wheels only. It used to be a second brake pedal, and on the automatic it selected reverse at a standstill.
+- **Spring damping comes from the stiffness** (35% of critical in, 55% out); Rapier's default was about 18% and the car kept bouncing.
+- **Handling limits are tests** (`tests/world/vehicleHandling.test.ts`): the real car in Rapier must not spin at full lock, must recover from the handbrake, brake straight, and match the garage's 0–60 and stopping distance.
+- **The ground off the runway is not flat**: bumps, dunes, ruts and hills round the edge, one mesh for eyes and wheels. The runway, ramps and garage pad stay flat so the garage numbers can be checked there.
+- **No textures, HDR files or post-processing for looks**: a painted sky dome, reflections rendered once from a tiny painted room (metal was almost black without it), one sun whose shadow box follows the car, instanced scenery. The only canvas textures are the numbers on road signs.
+- **The camera follows the drawn car, not the physics body**, with a smoothed heading; the view widens and backs off with speed.
+- **Gamepad in the standard layout**: left stick, triggers, A handbrake, bumpers shift, Y reset. Sticks have a dead zone and a softer centre.
+
 ## 2026-12-29 (stage 2: driving feel)
 
 - **Manual gearbox by default, automatic on M.** E/Shift up, Q/Ctrl down through R, N, 1…n; reverse only goes in below 1 m/s. The brake key never selects reverse on the manual box (it used to, which trapped players in R). The automatic keeps "hold brake at a stop to reverse", and the throttle at a stop always returns to first.

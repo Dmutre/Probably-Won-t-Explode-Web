@@ -73,9 +73,9 @@ function run(
   return { speedMs, state, maxRpm }
 }
 
-const FULL: DriveInput = { throttle: 1, brake: 0, steer: 0, shift: 0 }
-const COAST: DriveInput = { throttle: 0, brake: 0, steer: 0, shift: 0 }
-const BRAKE: DriveInput = { throttle: 0, brake: 1, steer: 0, shift: 0 }
+const FULL: DriveInput = { throttle: 1, brake: 0, shift: 0 }
+const COAST: DriveInput = { throttle: 0, brake: 0, shift: 0 }
+const BRAKE: DriveInput = { throttle: 0, brake: 1, shift: 0 }
 
 describe('automatic gearbox', () => {
   it('top speed on the straight matches the garage number', () => {

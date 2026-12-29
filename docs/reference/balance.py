@@ -57,6 +57,10 @@ SIMPLIFICATIONS = """
   cylinder pressure scales with throttle; the dyno is a water brake (torque ∝ ω²); the thermal cycle runs
   10× faster so a test takes seconds; the torque cut at the redline is the rev limiter.
 - Brake fade is linear between the fade and failure temperatures, down to 40% friction.
+- Tyres on the road (src/sim/handling.ts, not modelled here): cornering force is a two-parameter Pacejka
+  curve per kind of ground; cornering grip is 1.25× the surface's grip and never drops below 55% of it while
+  the tyre also pulls or brakes, so a keyboard can hold the car; a spinning wheel keeps its full pull;
+  a locked wheel slides with 80% grip; caster is a fixed share of the slide angle; the handbrake adds no heat.
 """
 
 

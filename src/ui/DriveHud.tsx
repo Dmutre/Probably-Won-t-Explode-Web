@@ -7,6 +7,9 @@ import { whole } from './format'
 // The tachometer reads up to a little past the redline, so the red band and the limiter show.
 const TACHO_OVER_REDLINE_SHARE = 1.1
 
+/** The key hints show while the car stands; on the move they would only cover the road. */
+const HINTS_BELOW_KMH = 5
+
 /** The dashboard while driving: rpm and gear first (the feel of the engine), then what the quests ask about. */
 export function DriveHud() {
   const t = useT()
@@ -58,8 +61,9 @@ export function DriveHud() {
           </div>
         </div>
         <p className="muted">
-          {t(`surface.${readout.surface}` as TextKey)} ·{' '}
-          {t(transmission === 'manual' ? 'hud.controls' : 'hud.autoControls')}
+          {t(`surface.${readout.surface}` as TextKey)}
+          {readout.speedKmh < HINTS_BELOW_KMH &&
+            ` · ${t(transmission === 'manual' ? 'hud.controls' : 'hud.autoControls')}`}
         </p>
       </section>
       <div className="panel drive-actions">

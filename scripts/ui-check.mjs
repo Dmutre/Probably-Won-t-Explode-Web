@@ -52,7 +52,8 @@ const scenarios = [
       s.getState().installPart('cooling', 'M')
       window.gameStore.getState().setMode('drive')
     },
-    waitMs: 3500,
+    // Software rendering needs a few seconds to build the world; earlier the screenshot shows an empty sky.
+    waitMs: 7000,
   },
   {
     name: 'back-to-garage',
