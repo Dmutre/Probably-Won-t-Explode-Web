@@ -43,7 +43,9 @@
     "dieselCrankMultiplier": 1.8,
     "noiseDbAt1Kw": 72,
     "fastIdleShare": 1.5,
-    "fastIdleS": 1.2
+    "fastIdleS": 1.2,
+    "engineBrakeNmPerLitre": 10,
+    "stopRpm": 60
   },
   "fuels": {
     "petrol": {

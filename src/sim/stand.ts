@@ -105,11 +105,11 @@ export function startEngine(state: StandState, model: StandModel, stats: EngineS
   }
 }
 
+/** Ignition off. The crank keeps turning and coasts down (see `integrate`); it does not stop dead. */
 export function stopEngine(state: StandState): StandState {
   return {
     ...state,
     isRunning: false,
-    rpm: 0,
     torqueNm: 0,
     powerKw: 0,
     cylinderLoad: 0,
@@ -163,7 +163,8 @@ function integrate(
     const coolantTempC =
       state.coolantTempC - (coolingKw / stats.thermalMassKjPerK) * dtS * model.thermalTimeScale
     const stress = { ...recover(state.stress, dtS, model), overheat: overheatStress(coolantTempC, model) }
-    return { ...state, timeS: state.timeS + dtS, coolantTempC, stress }
+    const rpm = coastDownRpm(state.rpm, input.dynoLoad, dtS, stats, model)
+    return { ...state, timeS: state.timeS + dtS, coolantTempC, stress, rpm }
   }
   if (state.crankingS > 0) {
     // It catches at starter speed; from there its own torque, opened up by the governor, revs it up.
@@ -257,6 +258,27 @@ function nextStress(
 /** Temperature is its own meter: 0 at the warning temperature, 1 when the coolant boils. */
 function overheatStress(coolantTempC: number, model: StandModel): number {
   return clamp((coolantTempC - model.warningTempC) / (model.boilTempC - model.warningTempC), 0, 1)
+}
+
+/**
+ * Coasting with the ignition off: I·dω/dt = −(T_engine-brake + T_friction + T_dyno). The last compression
+ * stroke stops it once it is slow enough.
+ */
+function coastDownRpm(
+  rpm: number,
+  dynoLoad: number,
+  dtS: number,
+  stats: EngineStats,
+  model: StandModel,
+): number {
+  if (rpm <= model.stopRpm) return 0
+  const omega = rpm * RAD_PER_S_PER_RPM
+  const dragNm =
+    model.engineBrakeNmPerLitre * stats.displacementL +
+    frictionTorqueNm(rpm, stats, model) +
+    dynoTorqueNm(omega, dynoLoad, stats)
+  const next = (omega - (dragNm / stats.inertiaKgM2) * dtS) / RAD_PER_S_PER_RPM
+  return next <= model.stopRpm ? 0 : next
 }
 
 function firstFailure(stress: Readonly<Record<FailureCause, number>>): StandFailure | null {

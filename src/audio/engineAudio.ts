@@ -10,6 +10,8 @@ const MASTER_VOLUME = 0.5
 const IDLE_GAIN = 0.07
 const THROTTLE_GAIN = 0.2
 const SMOOTHING_S = 0.04
+/** Switched off, the crank still pumps air as it coasts down: a quieter, falling putter. */
+const COAST_GAIN = 0.05
 
 type EngineVoice = {
   readonly firing: OscillatorNode
@@ -22,7 +24,6 @@ let output: SfxOutput | null = null
 let master: GainNode | null = null
 let voice: EngineVoice | null = null
 let starter: StarterVoice | null = null
-let wasCranking = false
 
 export const useAudioSettings = create<{ isMuted: boolean; toggleMute: () => void }>((set, get) => ({
   isMuted: false,
@@ -85,8 +86,7 @@ export type EngineSoundState = {
   readonly cylinders: number
   readonly isRunning: boolean
   readonly isCranking: boolean
-  /** Crank speed while the starter turns it. */
-  readonly starterRpm: number
+  readonly idleRpm: number
   /** Extra loudness of the exhaust over a muffler, dB. */
   readonly exhaustLoudnessDb: number
 }
@@ -97,7 +97,11 @@ export function updateEngineSound(state: EngineSoundState): void {
   const firingHz = Math.max(1, (state.rpm / 60) * (state.cylinders / 2))
   // A louder exhaust is also brighter: less muffling of the high harmonics.
   const brightness = 1 + state.exhaustLoudnessDb / 10
-  const level = state.isRunning && !state.isCranking ? IDLE_GAIN + THROTTLE_GAIN * state.throttle : 0
+  const level = state.isCranking
+    ? 0
+    : state.isRunning
+      ? IDLE_GAIN + THROTTLE_GAIN * state.throttle
+      : COAST_GAIN * Math.min(1, state.rpm / state.idleRpm)
   const loudness = 10 ** (state.exhaustLoudnessDb / 40)
 
   voice.firing.frequency.setTargetAtTime(firingHz, now, SMOOTHING_S)
@@ -105,13 +109,7 @@ export function updateEngineSound(state: EngineSoundState): void {
   voice.filter.frequency.setTargetAtTime((300 + 2200 * state.throttle) * brightness, now, SMOOTHING_S)
   voice.gain.gain.setTargetAtTime(level * loudness, now, SMOOTHING_S)
 
-  starter?.update(state.isCranking, state.cylinders, state.starterRpm)
-  // The first firings as it catches: a cough from the exhaust before the engine voice takes over.
-  if (wasCranking && !state.isCranking && state.isRunning) {
-    burst(output, { durationS: 0.12, filterHz: 800, volume: 0.45 })
-    burst(output, { durationS: 0.1, filterHz: 650, volume: 0.35, delayS: 0.11 })
-  }
-  wasCranking = state.isCranking
+  starter?.update(state.isCranking, state.isRunning, state.cylinders)
 }
 
 /** A misfire: the unburnt mixture pops in the exhaust. */

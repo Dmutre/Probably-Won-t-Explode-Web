@@ -110,7 +110,8 @@ export const useStandStore = create<StandStore>((set, get) => {
     setDynoLoad: (dynoLoad) => set({ input: { ...get().input, dynoLoad } }),
     tick: (dtS) => {
       const { stats, stand, input, failureCount } = get()
-      if (!stats || (!stand.isRunning && stand.coolantTempC <= environment.airTempC)) return
+      const isSettled = !stand.isRunning && stand.rpm === 0 && stand.coolantTempC <= environment.airTempC
+      if (!stats || isSettled) return
       const next = stepStand(stand, input, dtS, stats, standModel, environment)
       const hasFailed = next.failure !== null && stand.failure === null
       set({

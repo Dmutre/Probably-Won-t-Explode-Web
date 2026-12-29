@@ -132,6 +132,10 @@ export type StandModel = {
   readonly fastIdleShare: number
   /** ...for this long, then settles to normal idle. */
   readonly fastIdleS: number
+  /** With the ignition off, pumping and compression drag the crank down with this torque per litre. */
+  readonly engineBrakeNmPerLitre: number
+  /** Below this the last compression stroke stops the crank. */
+  readonly stopRpm: number
   /** Sound level of an engine burning 1 kW; it rises 10 dB for every tenfold power (sound power ∝ power). */
   readonly noiseDbAt1Kw: number
 }

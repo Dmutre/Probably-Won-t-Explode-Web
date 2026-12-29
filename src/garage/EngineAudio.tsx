@@ -18,7 +18,7 @@ export function EngineAudio() {
       cylinders: gameData.blocks[build.block].cylinders,
       isRunning: stand.isRunning,
       isCranking: isCranking(stand),
-      starterRpm: gameData.standModel.starterRpm,
+      idleRpm: gameData.standModel.idleRpm,
       exhaustLoudnessDb: stats?.exhaustLoudnessDb ?? 0,
     })
     const misfires = Math.floor(stand.misfires)

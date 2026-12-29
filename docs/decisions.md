@@ -2,6 +2,11 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-29 (starter recording, coast-down)
+
+- **The starter is a real recording** (CC0, looneybits, OpenGameArt; see `docs/assets.md`), replacing the synthesized starter that did not sound real. The cranking section loops while the starter turns (slower for one cylinder, faster for eight); when the engine catches, the recording plays on from its catch and the synthesized engine voice takes over. GDD allows ready free assets for sounds other than the engine itself.
+- **Switching off coasts the engine down.** I·dω/dt = −(engine braking 10 N·m per litre + friction + dyno); the last compression stroke stops it below 60 rpm. Pulleys, fan, pistons and the engine sound wind down with it.
+
 ## 2026-12-28 (starting)
 
 - **Starting is physical.** The engine catches at starter speed and revs up on its own torque; for 1.2 s after catching the idle governor targets 1.5× idle (a fast idle, like a choke), then normal idle. Replaces the instant jump to 1.5× idle.

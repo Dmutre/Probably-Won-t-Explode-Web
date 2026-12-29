@@ -7,6 +7,7 @@ import {
   type StandState,
   startEngine,
   stepStand,
+  stopEngine,
   stoppedStand,
 } from '../../src/sim'
 import { type ReferenceEngineBuild, referenceBuild } from './referenceBuild'
@@ -111,6 +112,18 @@ describe('test stand', () => {
     const quiet = runStand({ block: 'inline4' }, FULL_THROTTLE, 10)
     const loud = runStand({ block: 'inline4', exhaust: 'straightPipe' }, FULL_THROTTLE, 10)
     expect(loud.noiseDb - quiet.noiseDb).toBeGreaterThan(9.5)
+  })
+
+  it('switched off, the engine coasts to a stop instead of stopping dead', () => {
+    const stats = statsOf({ block: 'inline4' })
+    const running = runStand({ block: 'inline4' }, { throttle: 0.5, dynoLoad: 1 }, 5)
+    const justOff = stepStand(stopEngine(running), FULL_THROTTLE, FRAME_S, stats, standModel, environment)
+    expect(justOff.rpm).toBeGreaterThan(0)
+    expect(justOff.rpm).toBeLessThan(running.rpm)
+    let state = justOff
+    for (let t = 0; t < 3; t += FRAME_S)
+      state = stepStand(state, FULL_THROTTLE, FRAME_S, stats, standModel, environment)
+    expect(state.rpm).toBe(0)
   })
 
   it('one long step gives the same result as many short ones', () => {
