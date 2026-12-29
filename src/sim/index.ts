@@ -3,6 +3,7 @@
 export * from './brakes'
 export * from './build'
 export * from './compatibility'
+export * from './driving'
 export * from './engine'
 export * from './stand'
 export type * from './types'

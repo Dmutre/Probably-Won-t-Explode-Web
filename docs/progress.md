@@ -1,7 +1,7 @@
 # Progress
 
 **Current stage:** 2, driving (`docs/stages/stage-2.md`). Stage 1 is done; its playtest (1.9) runs in parallel.
-**Next step:** 2.3, the driving simulation (then the test ground, controls and the buggy model). Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
+**Next step:** 2.4–2.6, the test ground, controls and the buggy model, so the buggy can be driven. Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
 
 ## Stage 1
 
@@ -23,7 +23,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 ## Stage 2
 
 - [x] 2.1 Tyres and suspension data (balance.py first; road/all-terrain/mud tyres per ground, city/off-road/heavy-duty suspension)
-- [ ] 2.3 Driving simulation
+- [x] 2.3 Driving simulation (pure: automatic gearbox, wheel force capped by traction, braking with brake heat; top speed matches the garage number)
 - [ ] 2.4 Test ground
 - [ ] 2.5 Controls, camera, HUD
 - [ ] 2.6 Vehicle models

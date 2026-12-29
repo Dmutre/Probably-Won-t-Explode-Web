@@ -166,5 +166,14 @@
     "gradeSampleSpeedsMs": [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5],
     "maxGradeSine": 0.99,
     "fadedFrictionShare": 0.4
+  },
+  "driving": {
+    "upshiftShareOfPeakPowerRpm": 1.05,
+    "downshiftShareOfPeakTorqueRpm": 0.85,
+    "shiftCooldownS": 0.35,
+    "reverseShareOfFirstGear": 1.0,
+    "maxReverseKmh": 15,
+    "maxSteerRad": 0.55,
+    "steerHalvesAtKmh": 60
   }
 }

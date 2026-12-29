@@ -1,4 +1,5 @@
 import { G_M_PER_S2, kmhToMs, msToKmh } from './constants'
+import type { DrivingModel } from './driving'
 import { clamp, torqueAt } from './engine'
 import type { EngineStats } from './types'
 
@@ -72,6 +73,7 @@ export type VehicleModel = {
 }
 
 export type VehicleData = {
+  readonly driving: DrivingModel
   readonly bodies: Readonly<Record<BodyId, BodySpec>>
   readonly gearboxes: Readonly<Record<GearboxId, GearboxSpec>>
   readonly drives: Readonly<Record<DriveId, DriveSpec>>
