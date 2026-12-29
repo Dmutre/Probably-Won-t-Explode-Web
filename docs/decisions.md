@@ -2,6 +2,16 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-29 (stage 2: driving)
+
+- **Drive first, vehicle garage second.** Stage 2 runs 2.1, 2.3–2.6, then 2.2, so driving feel is tested early (the GDD's top risk).
+- **Rapier for wheels and contact, our formulas for every force.** Each physics step runs `stepDrivetrain` (engine rpm from the wheels, automatic gearbox, F = T·i·η/r capped by tyre traction, braking with brake heat) and hands the forces to Rapier's ray-cast vehicle; rolling resistance and drag are applied to the chassis. Rapier's forward axis is set to z (its default is x).
+- **Arcade allowances, named:** tyre friction for Rapier is grip × 1.6 so the car stays controllable; steering lock halves at 60 km/h; reverse is held to 15 km/h.
+- **The automatic gearbox always shifts before the rev limiter** (at most 97% of the redline), because with old pistons peak power sits at the redline.
+- **The test ground is data** (`src/data/testGround.json`); the surface under a point comes from `surfaceAt(x, z)`, per wheel.
+- **One engine telemetry object** (`engineTelemetry`) is written by the stand or the drivetrain and read by the engine model and its sound, so the buggy's on-board engine animates and sounds right.
+- **The drive scene is lazy-loaded**, so the garage does not download Rapier.
+
 ## 2026-12-29 (per-engine sound, routed wiring)
 
 - **Every engine type has its own start sound** (`src/data/sound.json`): a light or heavy CC0 recording played at its own speed and brightness. ~~Per-type running sound (harmonics, V8 burble, diesel knock)~~ was tried and reverted on 2026-12-29: the owner preferred the earlier running sound (sawtooth plus a square an octave below, lowpass opening with the throttle); engine types still differ in pitch through the firing frequency.

@@ -1,7 +1,7 @@
 # Progress
 
 **Current stage:** 2, driving (`docs/stages/stage-2.md`). Stage 1 is done; its playtest (1.9) runs in parallel.
-**Next step:** 2.4–2.6, the test ground, controls and the buggy model, so the buggy can be driven. Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
+**Next step:** 2.2, the vehicle garage (body, gearbox, running gear, wheels, tyres, brakes). Also open: the engine's heat and failures while driving, gamepad, pickup model. Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
 
 ## Stage 1
 
@@ -24,9 +24,9 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 - [x] 2.1 Tyres and suspension data (balance.py first; road/all-terrain/mud tyres per ground, city/off-road/heavy-duty suspension)
 - [x] 2.3 Driving simulation (pure: automatic gearbox, wheel force capped by traction, braking with brake heat; top speed matches the garage number)
-- [ ] 2.4 Test ground
-- [ ] 2.5 Controls, camera, HUD
-- [ ] 2.6 Vehicle models
+- [x] 2.4 Test ground (runway, 10/15/25% ramps, sand, mud, braking zone, garage pad)
+- [x] 2.5 Controls, camera, HUD (keyboard; gamepad still to do)
+- [x] 2.6 Vehicle models (buggy with the stand's engine on board; pickup still to do)
 - [ ] 2.2 Vehicle in the garage
 - [ ] 2.7 Playtest
 
@@ -37,6 +37,9 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - Next: a test level to try the stand and the vehicle numbers together.
 
 ## Known issues
+
+- While driving, the engine does not heat up or fail yet (the stand does); planned with 2.2.
+- The HUD grade reads ~2% on flat ground: it is the chassis pitch, which includes squat under acceleration.
 
 - Scene is 30–40k triangles (budget 200k); the engine alone is above its 15k budget estimate. Check on a weak laptop in stage 2.
 - Turbo has no oil lines or wastegate.

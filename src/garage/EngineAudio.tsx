@@ -2,23 +2,24 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { playBackfire, playExplosion, updateEngineSound } from '../audio/engineAudio'
 import { gameData } from '../data'
-import { isCranking } from '../sim'
 import { useStandStore } from '../store/standStore'
+import { engineTelemetry } from './motion'
 
-/** Feeds the stand's state to the synthesized engine sound every frame; plays misfires and explosions. */
+/** Feeds the engine's telemetry to the synthesized sound every frame; plays the stand's misfires and explosions. */
 export function EngineAudio() {
   const heardMisfires = useRef(0)
   const heardFailures = useRef(0)
 
   useFrame(() => {
-    const { stand, stats, input, build, failureCount } = useStandStore.getState()
+    const { stand, stats, build, failureCount } = useStandStore.getState()
+    const engine = engineTelemetry
     updateEngineSound({
-      rpm: stand.rpm,
-      throttle: input.throttle,
+      rpm: engine.rpm,
+      throttle: engine.throttle,
       cylinders: gameData.blocks[build.block].cylinders,
-      isRunning: stand.isRunning,
+      isRunning: engine.isRunning,
       block: build.block,
-      isCranking: isCranking(stand),
+      isCranking: engine.isCranking,
       idleRpm: gameData.standModel.idleRpm,
       exhaustLoudnessDb: stats?.exhaustLoudnessDb ?? 0,
     })

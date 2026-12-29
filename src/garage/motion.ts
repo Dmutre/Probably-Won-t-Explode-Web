@@ -8,3 +8,17 @@ export const engineMotion = {
   /** 0–1: how hot the exhaust glows, from the power the engine is making now. */
   exhaustGlow: 0,
 }
+
+/**
+ * What the engine is doing right now, whoever runs it: the test stand in the garage, the drivetrain on the
+ * road. The engine model and its sound read only this, so they work the same in both places.
+ */
+export const engineTelemetry = {
+  rpm: 0,
+  throttle: 0,
+  powerKw: 0,
+  isRunning: false,
+  isCranking: false,
+  /** 0–1: the worst mechanical stress, for shaking. */
+  stress: 0,
+}

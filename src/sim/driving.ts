@@ -18,6 +18,8 @@ import {
 export type DrivingModel = {
   /** Shift up once rpm passes this share of the rpm of peak power. */
   readonly upshiftShareOfPeakPowerRpm: number
+  /** ...but always before the rev limiter, even when peak power sits right at the redline. */
+  readonly upshiftMaxShareOfRedline: number
   /** Shift down once rpm falls below this share of the rpm of peak torque. */
   readonly downshiftShareOfPeakTorqueRpm: number
   readonly shiftCooldownS: number
@@ -113,8 +115,11 @@ function nextGear(
 
   const gears = data.gearboxes[car.chassis.gearbox].ratios.length
   const rpm = engineRpmAt(speedMs, state.gear, idleRpm, car.chassis, data, model)
-  if (rpm > car.engine.peakPowerRpm * model.upshiftShareOfPeakPowerRpm && state.gear < gears)
-    return state.gear + 1
+  const upshiftRpm = Math.min(
+    car.engine.peakPowerRpm * model.upshiftShareOfPeakPowerRpm,
+    car.engine.redlineRpm * model.upshiftMaxShareOfRedline,
+  )
+  if (rpm > upshiftRpm && state.gear < gears) return state.gear + 1
   const downshiftRpm = car.engine.peakRpm * model.downshiftShareOfPeakTorqueRpm
   if (rpm < downshiftRpm && state.gear > 1) return state.gear - 1
   return state.gear

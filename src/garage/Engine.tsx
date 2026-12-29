@@ -15,7 +15,7 @@ import { ExhaustManifold, Tailpipe, Turbo } from './models/Exhaust'
 import { Intake } from './models/Intake'
 import { Internals } from './models/Internals'
 import { Plugs } from './models/Plugs'
-import { engineMotion, VISUAL_SPEED_SHARE } from './motion'
+import { engineMotion, engineTelemetry, VISUAL_SPEED_SHARE } from './motion'
 
 // Shaking amplitude at the redline, and extra when a part is about to give out.
 const SHAKE_AT_REDLINE_M = 0.004
@@ -47,21 +47,22 @@ export function Engine() {
   const isXray = isXrayMode || selectedSlot === 'pistons' || hoveredSlot === 'pistons'
 
   useFrame(({ clock }, frameS) => {
-    const { stand, stats } = useStandStore.getState()
-    engineMotion.crankAngleRad += (stand.rpm / 60) * Math.PI * 2 * VISUAL_SPEED_SHARE * frameS
+    const { stats } = useStandStore.getState()
+    const engine = engineTelemetry
+    engineMotion.crankAngleRad += (engine.rpm / 60) * Math.PI * 2 * VISUAL_SPEED_SHARE * frameS
     // Pipes start to glow past a third of peak power and are fully hot at peak.
-    const powerShare = stats ? stand.powerKw / Math.max(1, stats.peakPowerKw) : 0
+    const powerShare = stats ? engine.powerKw / Math.max(1, stats.peakPowerKw) : 0
     const glowTarget = Math.max(0, (powerShare - GLOW_START_SHARE) / (1 - GLOW_START_SHARE))
     engineMotion.exhaustGlow += (glowTarget - engineMotion.exhaustGlow) * Math.min(1, frameS * 0.8)
 
     const group = shakeRef.current
     if (!group) return
-    if (!stand.isRunning || !stats) {
+    if (!engine.isRunning || !stats) {
       group.position.set(0, 0, 0)
       return
     }
-    const worstStress = Math.max(stand.stress.overrev, stand.stress.overpressure, stand.stress.misfire)
-    const amplitude = (stand.rpm / stats.redlineRpm) * SHAKE_AT_REDLINE_M + worstStress * SHAKE_UNDER_STRESS_M
+    const amplitude =
+      (engine.rpm / stats.redlineRpm) * SHAKE_AT_REDLINE_M + engine.stress * SHAKE_UNDER_STRESS_M
     const t = clock.elapsedTime * 90
     group.position.set(
       Math.sin(t) * amplitude,

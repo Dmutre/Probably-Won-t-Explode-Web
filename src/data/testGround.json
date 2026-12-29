@@ -1,0 +1,17 @@
+{
+  "size": { "widthM": 300, "lengthM": 1000 },
+  "baseSurface": "flatDirt",
+  "spawn": { "x": 0, "z": -20, "headingRad": 0 },
+  "garagePad": { "x": -14, "z": -26, "sizeM": 8 },
+  "zones": [
+    { "name": "runway", "surface": "asphalt", "minX": -7, "maxX": 7, "minZ": -40, "maxZ": 820 },
+    { "name": "sand", "surface": "softSand", "minX": -70, "maxX": -25, "minZ": 20, "maxZ": 90 },
+    { "name": "mud", "surface": "mud", "minX": -70, "maxX": -25, "minZ": 110, "maxZ": 160 }
+  ],
+  "ramps": [
+    { "gradePercent": 10, "x": 30, "z": 30, "widthM": 8, "lengthM": 20, "plateauM": 8 },
+    { "gradePercent": 15, "x": 45, "z": 30, "widthM": 8, "lengthM": 16, "plateauM": 8 },
+    { "gradePercent": 25, "x": 60, "z": 30, "widthM": 8, "lengthM": 12, "plateauM": 8 }
+  ],
+  "brakeZone": { "startZ": 700, "endZ": 800, "coneSpacingM": 10, "laneHalfWidthM": 6 }
+}

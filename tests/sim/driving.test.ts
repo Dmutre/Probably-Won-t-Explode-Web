@@ -81,6 +81,13 @@ describe('driving', () => {
     expect(maxRpm).toBeLessThanOrEqual(inline4.engine.redlineRpm)
   })
 
+  it('it shifts up before the rev limiter even when peak power sits at the redline (old pistons)', () => {
+    const lowRedline = car({ block: 'inline4', pistons: 'old' })
+    const { state, maxRpm } = run(lowRedline, FULL, 20)
+    expect(state.gear).toBeGreaterThan(2)
+    expect(maxRpm).toBeLessThan(lowRedline.engine.redlineRpm)
+  })
+
   it('it shifts down again when the car slows', () => {
     const inline4 = car({ block: 'inline4' })
     const fast = run(inline4, FULL, 40)

@@ -3,6 +3,7 @@ import { type TextKey, useT } from '../i18n'
 import { ENGINE_SLOTS } from '../sim'
 import type { EngineSlot } from '../sim/types'
 import { useStandStore } from '../store/standStore'
+import { useDriveOut } from './DriveHud'
 import { palette } from './palette'
 
 // Each module's colour matches its part on the engine, so the list and the model read together.
@@ -26,6 +27,7 @@ export function ModulePanel() {
   const isExploded = useStandStore((s) => s.isExploded)
   const toggleXray = useStandStore((s) => s.toggleXray)
   const toggleExploded = useStandStore((s) => s.toggleExploded)
+  const { canDrive, driveOut } = useDriveOut()
 
   return (
     <nav className="sidebar-section modules" aria-label={t('ui.modules')}>
@@ -69,6 +71,10 @@ export function ModulePanel() {
           {t('ui.exploded')}
         </button>
       </div>
+      <button type="button" className="primary drive-button" disabled={!canDrive} onClick={driveOut}>
+        {t('ui.drive')}
+      </button>
+      {!canDrive && <p className="muted">{t('ui.needsCompleteEngine')}</p>}
     </nav>
   )
 }

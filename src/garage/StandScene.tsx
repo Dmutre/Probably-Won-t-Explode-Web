@@ -3,12 +3,14 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import { Vector3 } from 'three'
 import { gameData } from '../data'
+import { isCranking } from '../sim'
 import { useStandStore } from '../store/standStore'
 import { palette } from '../ui/palette'
 import { FailureEffects, WarningEffects } from './Effects'
 import { Engine } from './Engine'
 import { EngineAudio } from './EngineAudio'
 import { engineLayout } from './layout'
+import { engineTelemetry } from './motion'
 import { Workshop } from './Workshop'
 
 // Longest simulated frame: after a hidden tab the sim shouldn't jump minutes ahead.
@@ -49,9 +51,21 @@ function RenderInfo() {
   return null
 }
 
+/** Steps the stand and publishes what its engine is doing for the model and the sound. */
 function SimulationTicker() {
   const tick = useStandStore((s) => s.tick)
-  useFrame((_, frameS) => tick(Math.min(frameS, MAX_FRAME_S)))
+  useFrame((_, frameS) => {
+    tick(Math.min(frameS, MAX_FRAME_S))
+    const { stand, input } = useStandStore.getState()
+    Object.assign(engineTelemetry, {
+      rpm: stand.rpm,
+      throttle: input.throttle,
+      powerKw: stand.powerKw,
+      isRunning: stand.isRunning,
+      isCranking: isCranking(stand),
+      stress: Math.max(stand.stress.overrev, stand.stress.overpressure, stand.stress.misfire),
+    })
+  })
   return null
 }
 

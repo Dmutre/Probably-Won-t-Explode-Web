@@ -43,10 +43,25 @@ const scenarios = [
     },
   },
   {
-    name: 'failure',
+    name: 'drive',
     run: (s) => {
       const st = s.getState()
       st.toggleExploded()
+      st.selectSlot(null)
+      st.selectBlock('inline4')
+      s.getState().installPart('cooling', 'M')
+      window.gameStore.getState().setMode('drive')
+    },
+    waitMs: 3500,
+  },
+  {
+    name: 'back-to-garage',
+    run: () => window.gameStore.getState().setMode('garage'),
+  },
+  {
+    name: 'failure',
+    run: (s) => {
+      const st = s.getState()
       st.stop()
       st.selectBlock('inline4')
       s.getState().installPart('pistons', 'std')
