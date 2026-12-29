@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { gameData, partText } from '../data'
 import { type TextKey, useT } from '../i18n'
+import { engineItem } from '../quests/shop'
 import {
   completeBuild,
   type EngineStats,
@@ -11,18 +12,17 @@ import {
   withPart,
 } from '../sim'
 import type { EngineSlot } from '../sim/types'
+import { useCareerStore } from '../store/careerStore'
 import { useStandStore } from '../store/standStore'
 import { signed, whole } from './format'
+import { PriceTag, useOffer } from './PriceTag'
 
 /** The 2–4 parts that fit the selected socket, each with the exact change it would make. */
 export function PartPicker() {
   const t = useT()
   const slot = useStandStore((s) => s.selectedSlot)
   const build = useStandStore((s) => s.build)
-  const stats = useStandStore((s) => s.stats)
-  const isLocked = useStandStore((s) => s.stand.failure !== null)
   const selectSlot = useStandStore((s) => s.selectSlot)
-  const installPart = useStandStore((s) => s.installPart)
 
   useEffect(() => {
     if (slot === null) return
@@ -46,29 +46,42 @@ export function PartPicker() {
       </header>
       {build[slot] === null && <p className="muted">{t('ui.pickPart')}</p>}
       <ul className="options">
-        {options.map((part) => {
-          const text = partText(slot, part)
-          const isInstalled = build[slot] === part
-          return (
-            <li key={part}>
-              <button
-                type="button"
-                className={isInstalled ? 'option installed' : 'option'}
-                disabled={isLocked}
-                onClick={() => installPart(slot, part)}
-              >
-                <span className="option-name">
-                  {t(text.nameKey)}
-                  {isInstalled && <span className="tag">{t('ui.installed')}</span>}
-                </span>
-                <span className="option-desc">{t(text.descKey)}</span>
-                <StatChange build={build} slot={slot} part={part} current={stats} />
-              </button>
-            </li>
-          )
-        })}
+        {options.map((part) => (
+          <li key={part}>
+            <PartOption slot={slot} part={part} />
+          </li>
+        ))}
       </ul>
     </aside>
+  )
+}
+
+type PartOptionProps<S extends EngineSlot> = { readonly slot: S; readonly part: SlotPartId[S] }
+
+function PartOption<S extends EngineSlot>({ slot, part }: PartOptionProps<S>) {
+  const t = useT()
+  const build = useStandStore((s) => s.build)
+  const stats = useStandStore((s) => s.stats)
+  const isLocked = useStandStore((s) => s.stand.failure !== null)
+  const fitPart = useCareerStore((s) => s.fitEnginePart)
+  const item = engineItem(slot, part)
+  const { missing } = useOffer(item)
+  const text = partText(slot, part)
+  const isInstalled = build[slot] === part
+  return (
+    <button
+      type="button"
+      className={isInstalled ? 'option installed' : 'option'}
+      disabled={isLocked || missing > 0}
+      onClick={() => fitPart(slot, part)}
+    >
+      <span className="option-name">
+        {t(text.nameKey)}
+        {isInstalled ? <span className="tag">{t('ui.installed')}</span> : <PriceTag item={item} />}
+      </span>
+      <span className="option-desc">{t(text.descKey)}</span>
+      <StatChange build={build} slot={slot} part={part} current={stats} />
+    </button>
   )
 }
 

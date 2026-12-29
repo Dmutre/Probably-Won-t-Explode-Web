@@ -65,14 +65,24 @@ export function withPart<S extends EngineSlot>(
   return { ...build, [slot]: part }
 }
 
-/** Moves the parts onto another block; a part that doesn't fit is swapped for the first one that does. */
-export function moveToBlock(build: StandBuild, block: BlockId, data: GameData): StandBuild {
+export type PartFilter = (slot: EngineSlot, part: string) => boolean
+
+/**
+ * Moves the parts onto another block; a part that doesn't fit is swapped for the first available one that
+ * does, or the slot stays empty.
+ */
+export function moveToBlock(
+  build: StandBuild,
+  block: BlockId,
+  data: GameData,
+  isAvailable: PartFilter = () => true,
+): StandBuild {
   let next: StandBuild = { ...build, block }
   for (const slot of ENGINE_SLOTS) {
     const options = partOptions(slot, block, data)
     const current = build[slot]
     const keeps = current !== null && (options as readonly string[]).includes(current)
-    next = withPart(next, slot, keeps ? current : (options[0] ?? null))
+    next = withPart(next, slot, keeps ? current : (options.find((part) => isAvailable(slot, part)) ?? null))
   }
   return next
 }

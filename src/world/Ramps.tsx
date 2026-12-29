@@ -5,16 +5,17 @@ import { type Ramp, rampAngleRad, rampHeightM, testGround } from './testGround'
 
 const RAMP_THICKNESS_M = 0.5
 const CURB_M = 0.18
+const WALL_STEP_M = 1.5
 const RAMP_COLORS: Readonly<Record<number, string>> = {
   10: palette.ok,
   15: palette.warning,
   25: palette.danger,
 }
 
-/** The three test ramps, as solid boxes the car drives over. */
+/** The three test ramps and the long hill, as solid boxes the car drives over. */
 export function Ramps() {
   return testGround.ramps.map((ramp) => (
-    <group key={ramp.gradePercent}>
+    <group key={`${ramp.x}:${ramp.z}`}>
       <RigidBody type="fixed" colliders={false}>
         {rampPieces(ramp).map((piece) => (
           <CuboidCollider
@@ -97,7 +98,7 @@ function RampModel({ ramp }: { readonly ramp: Ramp }) {
 /** Steps of concrete under the slopes, so a ramp is a solid hill and not a floating board. */
 function SideWalls({ ramp }: { readonly ramp: Ramp }) {
   const height = rampHeightM(ramp)
-  const steps = 8
+  const steps = Math.max(8, Math.round(ramp.lengthM / WALL_STEP_M))
   const stepM = ramp.lengthM / steps
   return Array.from({ length: steps - 1 }, (_, i) => i + 1).flatMap((i) => {
     const top = (height * i) / steps - 0.06

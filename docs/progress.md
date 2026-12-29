@@ -1,8 +1,8 @@
 # Progress
 
-**Current stage:** 2, driving (`docs/stages/stage-2.md`). Stage 1 is done; its playtest (1.9) runs in parallel.
-**Direction:** one old man, one car, a line of jobs with constant rewards: "Vision" in the GDD. For now only basic mechanics, until they feel good.
-**Next step:** play different builds from the car garage, tune how they feel, then the playtest (2.7). Also open: tune the clutch by hand (`vehicle.json` → `driving`); try the gamepad on real hardware. Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
+**Current stage:** 3, first loop (`docs/stages/stage-3.md`). Stages 1 and 2 are built; their playtests (1.9, 2.7) are still open.
+**Direction:** one old man, one car, a line of jobs with constant rewards: "Vision" in the GDD.
+**Next step:** 3.4, a goal always in sight (the next part and how many washers are missing, something new every job or two), then 3.5, a village instead of the test ground. Also open: tune the clutch by hand (`vehicle.json` → `driving`); try the gamepad on real hardware. Playtest link: https://dmutre.github.io/Probably-Won-t-Explode-Web/
 
 ## Stage 1
 
@@ -34,6 +34,16 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - [x] 2.2 Vehicle in the garage (gearbox, drive, suspension, wheels, tyres, brakes for the one car; pickup and cargo later)
 - [ ] 2.7 Playtest
 
+## Stage 3
+
+- [x] Controls card at the start line
+- [x] 3.1 Jobs: seven of them on the test ground, plus a long 25% hill
+- [x] 3.2 Washers: buying, mending, the free garage
+- [x] 3.3 Autosave (export and import still to do)
+- [ ] 3.4 A goal always in sight
+- [ ] 3.5 Village and road instead of the test ground
+- [ ] 3.6 Playtest and prices
+
 ## Ready for stage 2 (done in stage 1)
 
 - `src/sim/vehicle.ts` and `src/sim/brakes.ts`: top speed, 0–60, steepest climb, brake heat and stopping distance, matching every vehicle and brake fixture. Quest 1–6 thresholds are tests in `tests/quests.test.ts`.
@@ -42,6 +52,8 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 ## Known issues
 
+- The job arrow points straight at the stop, also through the ramps.
+- Prices and pay are first guesses: nobody has played the line from start to end at the real prices.
 - The garage's 0–60 leaves out shift time: the pulling gearbox with 4×4 shows 3.2 s and drives 4.5 s, a road build 3.7 s and 4.0 s.
 - Handling is tuned for the buggy with the inline four. Check the Rattler and the V8 in the playtest.
 - The gamepad code is only tested for its stick curve, not with a real controller.
@@ -62,7 +74,8 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 ## Later
 
-- Jobs, money and rewards as in the GDD's "Vision"
+- Owner's wish: configure the gearbox itself (manual or automatic as a part, number of gears, ratios) and the suspension (height, stiffness)
+- Owner's wish: different frames to put the engine in
 
 - Model polish: stickers and labels, more garage props (Grandpa's notes on napkins, shelves)
 

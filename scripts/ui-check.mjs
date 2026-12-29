@@ -83,10 +83,51 @@ const scenarios = [
     },
   },
   {
+    // The whole line of jobs open, with the longest offer.
+    name: 'jobs',
+    run: (s) => {
+      s.getState().selectBlock('inline4')
+      window.gameStore.getState().installCarPart('brakes', 'disc')
+      window.careerStore.setState({
+        finishedJobs: ['milk', 'medicine', 'planks', 'antenna', 'goat', 'pump'],
+        inventory: { ...window.careerStore.getState().inventory, washers: 12345 },
+      })
+      window.gameStore.getState().setGarageView('jobs')
+      window.jobStore.getState().select('goat')
+    },
+  },
+  {
+    name: 'free-garage',
+    run: () => window.careerStore.getState().toggleFreeGarage(),
+  },
+  {
+    name: 'job-offer',
+    run: () => window.careerStore.getState().toggleFreeGarage(),
+  },
+  {
+    name: 'job-start',
+    run: () => document.querySelector('.job-offer .primary').click(),
+    until: () => window.gameStore.getState().mode === 'drive' && window.jobStore.getState().distanceM > 0,
+    waitMs: 3000,
+  },
+  {
+    name: 'job-spilled',
+    run: () => window.jobStore.setState((s) => ({ run: { ...s.run, status: 'cargo' } })),
+  },
+  {
+    name: 'job-paid',
+    run: () =>
+      window.jobStore.setState((s) => ({
+        run: { ...s.run, status: 'done' },
+        pay: ['job', 'onTime', 'intact', 'noStall'].map((line) => ({ line, washers: 150 })),
+      })),
+  },
+  {
     name: 'drive',
     run: (s) => {
       const st = s.getState()
-      window.gameStore.getState().installCarPart('brakes', 'disc')
+      window.jobStore.getState().drop()
+      window.gameStore.getState().setMode('garage')
       st.selectSlot(null)
       st.selectBlock('inline4')
       s.getState().installPart('cooling', 'M')
@@ -214,7 +255,7 @@ for (const viewport of viewports) {
         arg: scenario.arg,
       })
       if (scenario.until) await page.waitForFunction(scenario.until, null, { timeout: MAX_WAIT_MS })
-      await page.waitForTimeout(scenario.until ? 0 : (scenario.waitMs ?? 1800))
+      await page.waitForTimeout(scenario.waitMs ?? (scenario.until ? 0 : 1800))
       const tag = `${viewport.width}x${viewport.height}-${locale}-${scenario.name}`
       await page.screenshot({ path: `${outDir}/${tag}.png` })
       const problems = [...(await page.evaluate(findLayoutProblems)), ...errors.splice(0)]

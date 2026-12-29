@@ -2,6 +2,19 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-30 (stage 3 begins: jobs, washers, saves)
+
+- **Building goes on while the playtests of stages 1 and 2 stay open** (owner's decision: the driving feels good, carry on with the plan). Stage 3 follows the "Vision": a line of jobs, not the wider quest list.
+- **Seven jobs on the test ground**, each finished one opens the next: milk, medicine, planks, antenna, goat, pump, race (`src/data/jobs.json`, rules in `src/quests/job.ts`). Every job has a test in Rapier with a car or driver that manages it and one that doesn't.
+- **A stop on the way takes the run-up away.** Without it the Rattler flew up the hill and across the sand on momentum. Now the antenna needs low gears, a turbo or a bigger engine, and the pump needs 4×4.
+- **Fragile cargo is physics:** friction holds it up to an acceleration, past that the sliding and the bumps add up as a speed change until it is spilled. The goat also panics above 60 km/h.
+- **Pay:** the job, plus 20% each for quick, load in one piece and never stalling the manual (any stretch on the automatic loses that one). A repeat pays 40%.
+- **Parts are bought with the same click that fits them;** the price is on the option. The new game starts with the Rattler, drum brakes and 40 washers. Prices of blocks and car parts are first guesses (`economy.json`).
+- **A part broken on the road stays owned but broken**, mended for 30% of its price. The starting car's parts are mended for free, so nobody gets stuck. Breaking an engine on the stand stays free.
+- **The free garage** makes every part free and pays no jobs; the player's own car comes back as it was. It keeps the stand a toy and makes playtests quick.
+- **One autosave in IndexedDB**, version 1: washers, owned and broken parts, finished jobs, the build. Three slots and export wait.
+- **The controls are a card at the start line**, with how to pull away first; it folds away once the car is moving and H brings it back.
+
 ## 2026-12-30 (the car in the garage)
 
 - **The garage has two tabs, engine and car**, with the same part list on the left, options on the right and numbers below. The car is the very model that drives, standing on its springs at the height Rapier gives it (tested), with the stand's engine on board.

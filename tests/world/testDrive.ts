@@ -23,7 +23,7 @@ import {
   createBodyMotion,
   measureBody,
 } from '../../src/world/vehiclePhysics'
-import { referenceBuild } from '../sim/referenceBuild'
+import { type ReferenceEngineBuild, referenceBuild } from '../sim/referenceBuild'
 
 // The same car, tyres and springs as in the game, in a bare Rapier world: one endless plane, no browser.
 
@@ -49,7 +49,12 @@ export const STARTER_CAR: VehicleSetup = {
   cargoKg: 0,
 }
 
-export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0, setup = STARTER_CAR) {
+export async function createTestDrive(
+  surfaceId: SurfaceId,
+  slopePercent = 0,
+  setup = STARTER_CAR,
+  build: ReferenceEngineBuild = { block: 'inline4' },
+) {
   await RAPIER.init()
   const slopeRad = Math.atan(slopePercent / 100)
   const world = new RAPIER.World({ x: 0, y: -G_M_PER_S2, z: 0 })
@@ -63,12 +68,12 @@ export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0, se
   )
 
   const car: Car = {
-    engine: engineStats(referenceBuild({ block: 'inline4' }), gameData, gameData.environment),
+    engine: engineStats(referenceBuild(build), gameData, gameData.environment),
     chassis: setup.chassis,
     brakes: setup.brakes,
     cargoKg: setup.cargoKg,
   }
-  const massKg = vehicleMassKg(car.engine, car.chassis, 0, vehicleData)
+  const massKg = vehicleMassKg(car.engine, car.chassis, setup.cargoKg, vehicleData)
   const chassis = world.createRigidBody(
     RAPIER.RigidBodyDesc.dynamic()
       .setTranslation(0, 0.62, 0)
@@ -134,7 +139,7 @@ export async function createTestDrive(surfaceId: SurfaceId, slopePercent = 0, se
         motion.forwardMs,
         STEP_S,
         car,
-        { cargoKg: 0, ...vehicleData.surfaces[surfaceId] },
+        { cargoKg: setup.cargoKg, ...vehicleData.surfaces[surfaceId] },
         driveEnvironment(car.engine, gameData, 'automatic'),
         vehicleData,
         vehicleData.driving,

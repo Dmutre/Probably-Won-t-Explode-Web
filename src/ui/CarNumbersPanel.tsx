@@ -2,6 +2,7 @@ import { gameData, vehicleData } from '../data'
 import { type TextKey, useT } from '../i18n'
 import { carNumbers, carWarnings, type SurfaceId } from '../sim'
 import { useGameStore } from '../store/gameStore'
+import { jobById, useJobStore } from '../store/jobStore'
 import { useStandStore } from '../store/standStore'
 import { whole } from './format'
 
@@ -11,7 +12,10 @@ const GROUNDS: readonly SurfaceId[] = ['asphalt', 'flatDirt', 'softSand', 'mud']
 export function CarNumbersPanel() {
   const t = useT()
   const engine = useStandStore((s) => s.stats)
-  const setup = useGameStore((s) => s.vehicle)
+  const vehicle = useGameStore((s) => s.vehicle)
+  // With a job in view the numbers are for the car with that load on the roof.
+  const job = jobById(useJobStore((s) => s.selected))
+  const setup = { ...vehicle, cargoKg: job?.cargoKg ?? 0 }
   const ground = useGameStore((s) => s.garageGround)
   const setGround = useGameStore((s) => s.setGarageGround)
   if (!engine) return null
@@ -52,6 +56,7 @@ export function CarNumbersPanel() {
             {t(`surface.${id}` as TextKey)}
           </button>
         ))}
+        {setup.cargoKg > 0 && <span className="muted">{t('job.fact.cargo', { kg: setup.cargoKg })}</span>}
       </fieldset>
       <div className="gauges">
         {cells.map(([label, value, tone]) => (

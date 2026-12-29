@@ -1,0 +1,15 @@
+{
+  "startingWashers": 40,
+  "repairShare": 0.3,
+  "repeatPayShare": 0.4,
+  "bonusShare": 0.2,
+  "blocks": { "single": 0, "inline4": 350, "diesel4": 420, "v8": 950 },
+  "carParts": {
+    "gearbox": { "road": 0, "short": 110, "low": 140 },
+    "drive": { "twoWheel": 0, "fourByFour": 320 },
+    "suspension": { "city": 70, "offRoad": 0, "heavyDuty": 130 },
+    "wheels": { "small": 60, "std": 0, "large": 120 },
+    "tyres": { "road": 90, "allTerrain": 0, "mud": 110 },
+    "brakes": { "drum": 0, "disc": 130, "sport": 280 }
+  }
+}

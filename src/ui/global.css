@@ -167,6 +167,10 @@ h3 {
   border: 2px solid transparent;
 }
 
+.option:disabled {
+  opacity: 0.75;
+}
+
 .option:hover:not(:disabled) {
   border-color: var(--socketHover);
 }
@@ -211,7 +215,7 @@ h3 {
 
 .garage-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
   margin-top: 8px;
 }
@@ -640,4 +644,175 @@ h3 {
 
 .transmission {
   cursor: default;
+}
+
+/* Controls at the start */
+.controls-card {
+  top: 16px;
+  left: 16px;
+  width: 300px;
+}
+
+.pull-away {
+  margin: 10px 0 0;
+  padding: 10px 10px 10px 28px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.08);
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.keys {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 5px;
+}
+
+.keys > div {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  align-items: center;
+}
+
+.keys dt {
+  display: flex;
+  gap: 4px;
+}
+
+.keys dd {
+  margin: 0;
+}
+
+kbd {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 14px;
+  text-align: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--text);
+  color: #10161b;
+  box-shadow: 0 2px 0 var(--textMuted);
+}
+
+/* Washers and jobs */
+.wallet {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  color: var(--socketEmpty);
+}
+
+.price {
+  color: var(--socketEmpty);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: right;
+}
+
+.price.short {
+  color: var(--warning);
+}
+
+.start-over {
+  width: 100%;
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.job-offer {
+  display: grid;
+  gap: 10px;
+}
+
+.job-offer p {
+  margin: 0;
+}
+
+.job-client {
+  font-weight: 700;
+}
+
+.job-facts {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.job-pay strong {
+  color: var(--socketEmpty);
+}
+
+.job-pay .muted {
+  display: block;
+  font-size: 12px;
+}
+
+.job-hud {
+  top: 76px;
+  right: 16px;
+  width: 250px;
+  display: grid;
+  gap: 4px;
+}
+
+.job-hud .muted {
+  margin: 0;
+}
+
+.job-target {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.job-arrow {
+  color: var(--socketEmpty);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.job-gauges {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 4px;
+}
+
+.job-result h2.job-done {
+  color: var(--ok);
+}
+
+.pay-lines {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.pay-lines > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.pay-lines dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-total {
+  border-top: 1px solid rgb(255 255 255 / 0.15);
+  padding-top: 4px;
+  color: var(--socketEmpty);
+}
+
+.result-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
 }

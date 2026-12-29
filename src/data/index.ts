@@ -1,4 +1,5 @@
 import type { TextKey } from '../i18n'
+import type { JobSpec } from '../quests/job'
 import type {
   BlockId,
   BlockSpec,
@@ -11,6 +12,8 @@ import type {
 } from '../sim/types'
 import type { VehicleData } from '../sim/vehicle'
 import blocksJson from './blocks.json'
+import economyJson from './economy.json'
+import jobsJson from './jobs.json'
 import modelJson from './model.json'
 import partsJson from './parts.json'
 import vehicleJson from './vehicle.json'
@@ -28,6 +31,12 @@ export const gameData: GameData = {
 
 /** Bodies, gearboxes, drive, wheels, brakes and surfaces: the vehicle side of the game (stage 2). */
 export const vehicleData = vehicleJson as VehicleData
+
+/** Prices and pay: everything counted in washers. */
+export const economy = economyJson
+
+/** The line of jobs, in the order they open. */
+export const jobs = jobsJson as readonly JobSpec[]
 
 /** Text keys of a part, looked up by slot and id. */
 export function partText(

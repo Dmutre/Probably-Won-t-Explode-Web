@@ -12,7 +12,7 @@ describe('terrain', () => {
   })
 
   it('off the road the ground is bumpy, and hills close the map in', () => {
-    const middle = [...Array(20).keys()].map((i) => groundHeightM(85, 200 + i * 7))
+    const middle = [...Array(20).keys()].map((i) => groundHeightM(85, 500 + i * 7))
     expect(Math.max(...middle) - Math.min(...middle)).toBeGreaterThan(0.2)
     expect(groundHeightM(groundBounds.maxX, 400)).toBeGreaterThan(8)
   })

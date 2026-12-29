@@ -29,7 +29,7 @@ TypeScript 7 strict, Biome (lint + format), React 19, React Three Fiber 9, drei 
 - `npm run check`: lint, types, tests, build; run before finishing any task
 - `npm run fixtures`: regenerate `tests/fixtures/balance.json` after changing `balance.py` (needs Python 3)
 - `python docs/reference/balance.py`: print reference stats and quest checks
-- In `npm run dev`, `window.standStore` is the Zustand stand store: drive it from a headless browser to check the stand without clicking 3D sockets. While driving, `window.carBody.current` is the car's Rapier body (put it anywhere on the map) and `window.renderInfo` has the triangle count
+- In `npm run dev`, `window.careerStore` (washers, parts, finished jobs) and `window.jobStore` (the job in hand) are exposed too. `window.standStore` is the Zustand stand store: drive it from a headless browser to check the stand without clicking 3D sockets. While driving, `window.carBody.current` is the car's Rapier body (put it anywhere on the map) and `window.renderInfo` has the triangle count
 - `tests/world/testDrive.ts` drives the real car physics in Rapier without a browser: use it to tune handling by numbers
 
 ## Rules

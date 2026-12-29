@@ -39,6 +39,8 @@ export const carMotion = {
   lugging: 0,
   /** Hardest landing not yet heard, as a change of vertical speed; the sound takes it and resets it. */
   bumpMs: 0,
+  /** Change of vertical speed in the last physics step: what the cargo feels. */
+  joltMs: 0,
   /** Where the engine is in the world, and how badly it steams and smokes, 0–1. */
   engine: { x: 0, y: 0, z: 0, steam: 0, smoke: 0 },
   wheels: [wheelAtRest(), wheelAtRest(), wheelAtRest(), wheelAtRest()] as const,
@@ -55,6 +57,7 @@ export function parkCar(): void {
     isBraking: false,
     lugging: 0,
     bumpMs: 0,
+    joltMs: 0,
   })
   Object.assign(carMotion.engine, { steam: 0, smoke: 0 })
   for (const wheel of carMotion.wheels) Object.assign(wheel, wheelAtRest())

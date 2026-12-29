@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { gameData, vehicleData } from '../data'
 import { useT } from '../i18n'
+import { carItem } from '../quests/shop'
 import {
   CAR_PARTS,
   type CarNumbers,
@@ -12,10 +13,12 @@ import {
   type VehicleSetup,
   withCarPart,
 } from '../sim'
+import { useCareerStore } from '../store/careerStore'
 import { useGameStore } from '../store/gameStore'
 import { useStandStore } from '../store/standStore'
 import { carPartText } from './carText'
 import { signed } from './format'
+import { PriceTag, useOffer } from './PriceTag'
 
 /** The options for the selected car slot, each with what it would change on the chosen ground. */
 export function CarPicker() {
@@ -47,37 +50,45 @@ export function CarPicker() {
 }
 
 function Options<S extends CarSlot>({ slot }: { readonly slot: S }) {
-  const t = useT()
-  const setup = useGameStore((s) => s.vehicle)
-  const install = useGameStore((s) => s.installCarPart)
-  const stats = useStandStore((s) => s.stats)
-  const installed = carParts(setup)[slot]
   const options: readonly CarParts[S][] = CAR_PARTS[slot]
   return (
     <ul className="options">
-      {options.map((part) => {
-        const text = carPartText(slot, part)
-        const isInstalled = part === installed
-        return (
-          <li key={part}>
-            <button
-              type="button"
-              className={isInstalled ? 'option installed' : 'option'}
-              onClick={() => install(slot, part)}
-            >
-              <span className="option-name">
-                {t(text.nameKey)}
-                {isInstalled && <span className="tag">{t('ui.installed')}</span>}
-              </span>
-              <span className="option-desc">{t(text.descKey)}</span>
-              {stats && !isInstalled && (
-                <Changes slot={slot} engine={stats} from={setup} to={withCarPart(setup, slot, part)} />
-              )}
-            </button>
-          </li>
-        )
-      })}
+      {options.map((part) => (
+        <li key={part}>
+          <CarPartOption slot={slot} part={part} />
+        </li>
+      ))}
     </ul>
+  )
+}
+
+type CarPartOptionProps<S extends CarSlot> = { readonly slot: S; readonly part: CarParts[S] }
+
+function CarPartOption<S extends CarSlot>({ slot, part }: CarPartOptionProps<S>) {
+  const t = useT()
+  const setup = useGameStore((s) => s.vehicle)
+  const stats = useStandStore((s) => s.stats)
+  const fitPart = useCareerStore((s) => s.fitCarPart)
+  const item = carItem(slot, part)
+  const { missing } = useOffer(item)
+  const text = carPartText(slot, part)
+  const isInstalled = part === carParts(setup)[slot]
+  return (
+    <button
+      type="button"
+      className={isInstalled ? 'option installed' : 'option'}
+      disabled={missing > 0}
+      onClick={() => fitPart(slot, part)}
+    >
+      <span className="option-name">
+        {t(text.nameKey)}
+        {isInstalled ? <span className="tag">{t('ui.installed')}</span> : <PriceTag item={item} />}
+      </span>
+      <span className="option-desc">{t(text.descKey)}</span>
+      {stats && !isInstalled && (
+        <Changes slot={slot} engine={stats} from={setup} to={withCarPart(setup, slot, part)} />
+      )}
+    </button>
   )
 }
 

@@ -23,7 +23,7 @@ describe('test ground', () => {
     expect(Math.tan(rampAngleRad(steep))).toBeCloseTo(0.25)
   })
 
-  it('the three quest grades are on the map', () => {
-    expect(testGround.ramps.map((r) => r.gradePercent)).toEqual([10, 15, 25])
+  it('the three quest grades and the long hill are on the map', () => {
+    expect(testGround.ramps.map((r) => r.gradePercent)).toEqual([10, 15, 25, 25])
   })
 })

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { gameData } from '../data'
+import { STARTER_BUILD } from '../quests/shop'
 import {
   completeBuild,
   type EngineFailure,
@@ -7,6 +8,7 @@ import {
   type EngineStats,
   engineStats,
   moveToBlock,
+  type PartFilter,
   type SlotPartId,
   type StandBuild,
   type StandInput,
@@ -20,18 +22,6 @@ import {
 import type { BlockId } from '../sim/types'
 
 const { standModel, environment } = gameData
-
-// The Rattler as Grandpa left it: old pistons, small radiator. The player's first engine.
-const STARTER_BUILD: StandBuild = {
-  block: 'single',
-  pistons: 'old',
-  cam: 'uni',
-  plugs: 'sparkNew',
-  fuelSystem: 'carburettor',
-  boost: 'none',
-  exhaust: 'muffler',
-  cooling: 'S',
-}
 
 type StandStore = {
   readonly build: StandBuild
@@ -52,7 +42,9 @@ type StandStore = {
   readonly toggleXray: () => void
   readonly toggleExploded: () => void
   readonly installPart: <S extends EngineSlot>(slot: S, part: SlotPartId[S]) => void
-  readonly selectBlock: (block: BlockId) => void
+  readonly selectBlock: (block: BlockId, isAvailable?: PartFilter) => void
+  /** Another engine altogether: from a save, or back from the free garage. */
+  readonly loadBuild: (build: StandBuild) => void
   readonly start: () => void
   readonly stop: () => void
   readonly setThrottle: (throttle: number) => void
@@ -99,11 +91,13 @@ export const useStandStore = create<StandStore>((set, get) => {
       if (stand.failure || build[slot] === part) return
       changeBuild(withPart(build, slot, part))
     },
-    selectBlock: (block) => {
+    selectBlock: (block, isAvailable) => {
       const { build, stand } = get()
       if (stand.failure || build.block === block) return
-      changeBuild(moveToBlock(build, block, gameData))
+      changeBuild(moveToBlock(build, block, gameData, isAvailable))
     },
+    loadBuild: (build) =>
+      set({ build, stats: statsOf(build), previousStats: null, stand: stoppedStand(environment) }),
     start: () => {
       const { stats, stand } = get()
       if (stats) set({ stand: startEngine(stand, standModel, stats) })

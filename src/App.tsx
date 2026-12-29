@@ -9,6 +9,8 @@ import { CarPicker } from './ui/CarPicker'
 import { ControlPanel } from './ui/ControlPanel'
 import { DriveHud } from './ui/DriveHud'
 import { FailureDialog } from './ui/FailureDialog'
+import { JobOffer } from './ui/JobOffer'
+import { JobsPanel } from './ui/JobsPanel'
 import { ModulePanel } from './ui/ModulePanel'
 import { PartPicker } from './ui/PartPicker'
 import { TopBar } from './ui/TopBar'
@@ -26,17 +28,22 @@ export function App() {
 
 function Garage() {
   const view = useGameStore((s) => s.garageView)
-  const isCar = view === 'car'
+  // The jobs are chosen next to the car that will do them.
+  const isCar = view !== 'engine'
   return (
     <>
-      <Canvas key={view} camera={GARAGE_CAMERA} shadows dpr={[1, 2]}>
+      <Canvas key={isCar ? 'car' : 'engine'} camera={GARAGE_CAMERA} shadows dpr={[1, 2]}>
         {isCar ? <CarScene /> : <StandScene />}
       </Canvas>
       <aside className="panel sidebar">
         <TopBar />
-        {isCar ? <CarPanel /> : <ModulePanel />}
+        {view === 'engine' && <ModulePanel />}
+        {view === 'car' && <CarPanel />}
+        {view === 'jobs' && <JobsPanel />}
       </aside>
-      {isCar ? <CarPicker /> : <PartPicker />}
+      {view === 'engine' && <PartPicker />}
+      {view === 'car' && <CarPicker />}
+      {view === 'jobs' && <JobOffer />}
       <div className="bottom">
         {isCar ? (
           <CarNumbersPanel />

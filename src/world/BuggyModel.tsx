@@ -4,8 +4,11 @@ import type { Group, MeshStandardMaterial } from 'three'
 import { Engine } from '../garage/Engine'
 import { Metal, Tube } from '../garage/models/primitives'
 import { engineTelemetry } from '../garage/motion'
+import type { CargoKind } from '../quests/job'
 import type { VehicleSetup } from '../sim'
+import { jobById, useJobStore } from '../store/jobStore'
 import { palette } from '../ui/palette'
+import { Cargo } from './Cargo'
 import { carMotion } from './carMotion'
 import { Drivetrain } from './Drivetrain'
 
@@ -73,7 +76,13 @@ const LUG_PITCH_RAD = 0.01
 const GAS_TWIST_RAD = 0.014
 const TWIST_FOLLOW_PER_S = 9
 
+/** On the road the active job's load; in the garage a preview of the job being looked at. */
+function useCargoOnBoard(): CargoKind | null {
+  return useJobStore((s) => (s.active ?? jobById(s.selected))?.cargo ?? null)
+}
+
 export function BuggyBody({ setup }: { readonly setup: VehicleSetup }) {
+  const cargo = useCargoOnBoard()
   const body = useRef<Group>(null)
   const twistRad = useRef(0)
   useFrame(({ clock }, frameS) => {
@@ -104,6 +113,7 @@ export function BuggyBody({ setup }: { readonly setup: VehicleSetup }) {
       <Drivetrain gearbox={setup.chassis.gearbox} drive={setup.chassis.drive} />
       <Lights />
       <Driver />
+      {cargo && <Cargo kind={cargo} />}
       <group position={[0, -0.13, -0.78]} scale={ENGINE_SCALE}>
         <Engine />
       </group>

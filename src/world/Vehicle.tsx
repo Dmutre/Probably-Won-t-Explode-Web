@@ -11,11 +11,13 @@ import type { Group } from 'three'
 import { playBackfire, playGearGrind, playStall } from '../audio/engineAudio'
 import { gameData, vehicleData } from '../data'
 import { engineTelemetry } from '../garage/motion'
+import { engineItem } from '../quests/shop'
 import {
   type Car,
   type DriveEvent,
   type DrivetrainState,
   driveEnvironment,
+  type EngineFailure,
   escalationOf,
   FAILURE_CAUSES,
   type FailureCause,
@@ -26,8 +28,11 @@ import {
   wheelRadiusM,
 } from '../sim'
 import { msToKmh, TORQUE_RPM_PER_KW } from '../sim/constants'
+import { useCareerStore } from '../store/careerStore'
 import { type DriveNotice, useDriveStore, useGameStore } from '../store/gameStore'
+import { useJobStore } from '../store/jobStore'
 import { useStandStore } from '../store/standStore'
+import { goToGarage } from '../store/travel'
 import { BuggyBody } from './BuggyModel'
 import { ChaseCamera } from './ChaseCamera'
 import { carMotion, parkCar } from './carMotion'
@@ -133,6 +138,7 @@ export function Vehicle() {
     )
     chassis.setLinvel({ x: 0, y: 0, z: 0 }, true)
     chassis.setAngvel({ x: 0, y: 0, z: 0 }, true)
+    useJobStore.getState().restart()
     // A broken engine stays broken: only the garage mends it.
     const { health } = drive.current.state
     const fresh = startDrivetrain(airTempC, idleRpm)
@@ -146,8 +152,7 @@ export function Vehicle() {
       if (event.repeat) return
       if (event.code === 'KeyR') useDriveStore.getState().requestReset()
       if (event.code === 'KeyM') useGameStore.getState().toggleTransmission()
-      if (event.code === 'KeyG' && useDriveStore.getState().isOnGaragePad)
-        useGameStore.setState({ mode: 'garage', garageView: 'car' })
+      if (event.code === 'KeyG' && useDriveStore.getState().isOnGaragePad) goToGarage('car')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -204,11 +209,26 @@ export function Vehicle() {
     carMotion.brakeTempC = d.state.brakeTempC
     carMotion.lugging = step.output.lugging
     if (step.output.event) announce(d, step.output.event)
+    const hasStalled = step.output.event === 'stalled'
 
     // An automatic in reverse brakes with the throttle pedal.
     const isReversing = transmission === 'automatic' && d.state.gear < 0
     carMotion.isBraking = (isReversing ? d.pedals.throttle : d.pedals.brake) > 0.05
     publishMotion(d, motion.forwardMs, chassis.linvel().y, chassis.angvel().y, dtS)
+    useJobStore.getState().advance(
+      {
+        x: position.x,
+        z: position.z,
+        speedKmh: msToKmh(Math.abs(motion.forwardMs)),
+        accelerationMs2: Math.hypot(carMotion.accelerationMs2, carMotion.sideAccelerationMs2),
+        joltMs: carMotion.joltMs,
+        isManual: transmission === 'manual',
+        hasStalled,
+        hasBrokenDown: d.state.health.failure !== null,
+      },
+      motion.forward,
+      dtS,
+    )
     publishDashboard(
       d,
       motion.forwardMs,
@@ -269,11 +289,19 @@ function takeOverGearbox(d: DriveMemory, transmission: Transmission, speedMs: nu
   d.transmission = transmission
 }
 
+/** The part that gave out stays broken: the garage mends it for a share of its price. */
+function breakEngine(failure: EngineFailure) {
+  const { build, failOnRoad } = useStandStore.getState()
+  const part = build[failure.brokenSlot]
+  if (part) useCareerStore.getState().breakPart(engineItem(failure.brokenSlot, part))
+  failOnRoad(failure)
+}
+
 /** The sound and the hint for what just happened in the drivetrain. */
 function announce(d: DriveMemory, event: DriveEvent) {
   switch (event) {
     case 'failed':
-      if (d.state.health.failure) useStandStore.getState().failOnRoad(d.state.health.failure)
+      if (d.state.health.failure) breakEngine(d.state.health.failure)
       return
     case 'stalled':
       playStall()
@@ -337,7 +365,8 @@ function publishMotion(
   carMotion.accelerationMs2 += (accelerationMs2 - carMotion.accelerationMs2) * ease
   // Turning right is a negative yaw rate, and pulls the car to the right: a = v·ω.
   carMotion.sideAccelerationMs2 += (-forwardMs * yawRadPerS - carMotion.sideAccelerationMs2) * ease
-  carMotion.bumpMs = Math.max(carMotion.bumpMs, verticalMs - d.lastVelocity.verticalMs)
+  carMotion.joltMs = verticalMs - d.lastVelocity.verticalMs
+  carMotion.bumpMs = Math.max(carMotion.bumpMs, carMotion.joltMs)
   d.lastVelocity = { forwardMs, verticalMs }
 }
 

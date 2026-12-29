@@ -4,6 +4,7 @@ import { RenderInfo } from '../garage/GarageRoom'
 import { palette } from '../ui/palette'
 import { DriveEffects } from './DriveEffects'
 import { Ground } from './Ground'
+import { JobStops } from './JobStops'
 import { Ramps } from './Ramps'
 import { RoadDetails } from './RoadDetails'
 import { RoadNoise } from './RoadNoise'
@@ -26,6 +27,7 @@ export function DriveScene() {
         <Scenery />
         <Vehicle />
       </Physics>
+      <JobStops />
       <DriveEffects />
       <EngineAudio />
       <RoadNoise />

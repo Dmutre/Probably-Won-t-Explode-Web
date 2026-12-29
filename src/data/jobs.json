@@ -1,0 +1,87 @@
+[
+  {
+    "id": "milk",
+    "kind": "careful",
+    "client": "halya",
+    "cargo": "milk",
+    "cargoKg": 40,
+    "payWashers": 60,
+    "stops": [{ "x": 22, "z": 230 }],
+    "parTimeS": 45,
+    "limitTimeS": null,
+    "fragility": { "calmMs2": 3.5, "joltMs": 0.5, "toleranceMs": 9, "maxSpeedKmh": null }
+  },
+  {
+    "id": "medicine",
+    "kind": "speed",
+    "client": "halya",
+    "cargo": "medicine",
+    "cargoKg": 10,
+    "payWashers": 80,
+    "stops": [{ "x": 0, "z": 600 }],
+    "parTimeS": 38,
+    "limitTimeS": 46,
+    "fragility": null
+  },
+  {
+    "id": "planks",
+    "kind": "haul",
+    "client": "zoya",
+    "cargo": "planks",
+    "cargoKg": 100,
+    "payWashers": 100,
+    "stops": [{ "x": -48, "z": 138 }],
+    "parTimeS": 45,
+    "limitTimeS": null,
+    "fragility": null
+  },
+  {
+    "id": "antenna",
+    "kind": "haul",
+    "client": "zoya",
+    "cargo": "antenna",
+    "cargoKg": 100,
+    "payWashers": 160,
+    "stops": [{ "x": 80, "z": 142 }, { "x": 80, "z": 213 }],
+    "parTimeS": 70,
+    "limitTimeS": null,
+    "fragility": null
+  },
+  {
+    "id": "goat",
+    "kind": "careful",
+    "client": "halya",
+    "cargo": "goat",
+    "cargoKg": 45,
+    "payWashers": 150,
+    "stops": [{ "x": 40, "z": 480 }],
+    "parTimeS": 75,
+    "limitTimeS": null,
+    "fragility": { "calmMs2": 3, "joltMs": 0.45, "toleranceMs": 8, "maxSpeedKmh": 60 }
+  },
+  {
+    "id": "pump",
+    "kind": "haul",
+    "client": "zoya",
+    "cargo": "pump",
+    "cargoKg": 90,
+    "payWashers": 200,
+    "stops": [{ "x": -48, "z": 30 }, { "x": -48, "z": 78 }],
+    "parTimeS": 50,
+    "limitTimeS": null,
+    "fragility": null
+  },
+  {
+    "id": "race",
+    "kind": "speed",
+    "client": "max",
+    "cargo": null,
+    "cargoKg": 0,
+    "payWashers": 320,
+    "stops": [{ "x": 0, "z": 700 }],
+    "parTimeS": 25,
+    "limitTimeS": 28,
+    "isFlyingFinish": true,
+    "fragility": null
+  }
+]

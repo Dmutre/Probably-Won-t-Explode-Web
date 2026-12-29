@@ -1,15 +1,19 @@
+import { useEffect, useState } from 'react'
 import { gameData, vehicleData } from '../data'
 import { type TextKey, useT } from '../i18n'
 import { clutchEngagement, type EngineFailure, type Escalation, type FailureCause } from '../sim'
 import { useDriveStore, useGameStore } from '../store/gameStore'
 import { useStandStore } from '../store/standStore'
+import { goToGarage } from '../store/travel'
+import { ControlsCard } from './ControlsCard'
 import { whole } from './format'
+import { JobHud } from './JobHud'
 
 // The tachometer reads up to a little past the redline, so the red band and the limiter show.
 const TACHO_OVER_REDLINE_SHARE = 1.1
 
-/** The key hints show while the car stands; on the move they would only cover the road. */
-const HINTS_BELOW_KMH = 5
+/** The controls fold away once the car is under way; on the move they would only cover the road. */
+const UNDER_WAY_KMH = 12
 
 /** The dashboard while driving: rpm and gear first (the feel of the engine), then what the quests ask about. */
 export function DriveHud() {
@@ -17,7 +21,7 @@ export function DriveHud() {
   const readout = useDriveStore()
   const brakes = useGameStore((s) => s.vehicle.brakes)
   const transmission = useGameStore((s) => s.transmission)
-  const setMode = useGameStore((s) => s.setMode)
+  const [isHelpOpen, setIsHelpOpen] = useControlsHelp()
   const { fadeTempC, failTempC } = vehicleData.brakes[brakes]
   const brakeTone = readout.brakeTempC >= failTempC ? 'danger' : readout.brakeTempC >= fadeTempC ? 'warn' : ''
   const gear =
@@ -27,6 +31,8 @@ export function DriveHud() {
   return (
     <>
       <EngineNotice />
+      <JobHud />
+      {isHelpOpen && <ControlsCard onClose={() => setIsHelpOpen(false)} />}
       <section className="panel drive-hud">
         <div className="speedo">
           <span className="speedo-value">{whole(readout.speedKmh)}</span>
@@ -69,8 +75,7 @@ export function DriveHud() {
         </div>
         <p className="muted">
           {t(`surface.${readout.surface}` as TextKey)} · {t('hud.grade')} {whole(readout.gradePercent)}%
-          {readout.speedKmh < HINTS_BELOW_KMH &&
-            ` · ${t(transmission === 'manual' ? 'hud.controls' : 'hud.autoControls')}`}
+          {!isHelpOpen && ` · ${t('keys.show')}`}
         </p>
       </section>
       <div className="panel drive-actions">
@@ -78,12 +83,34 @@ export function DriveHud() {
         <button type="button" className="chip" onClick={() => useDriveStore.getState().requestReset()}>
           {t('ui.resetCar')}
         </button>
-        <button type="button" className="chip" onClick={() => setMode('garage')}>
+        <button type="button" className="chip" onClick={() => goToGarage()}>
           {t('ui.backToGarage')}
         </button>
       </div>
     </>
   )
+}
+
+/** Open at the start until the car first gets going; H brings it back. */
+function useControlsHelp() {
+  const [isOpen, setIsOpen] = useState(true)
+  useEffect(() => {
+    let hasLeft = false
+    const unsubscribe = useDriveStore.subscribe(({ speedKmh }) => {
+      if (hasLeft || speedKmh < UNDER_WAY_KMH) return
+      hasLeft = true
+      setIsOpen(false)
+    })
+    const onKey = (event: KeyboardEvent) => {
+      if (event.code === 'KeyH' && !event.repeat) setIsOpen((open) => !open)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+  return [isOpen, setIsOpen] as const
 }
 
 /** How far the clutch is let up: the bar fills as the plates close. */
@@ -114,8 +141,7 @@ function BreakdownNotice({ failure }: { readonly failure: EngineFailure }) {
   const towHome = () => {
     useStandStore.getState().clearFailure()
     // To the engine, wherever the player drove out from: that is where the broken part's slot is.
-    useGameStore.getState().setGarageView('engine')
-    useGameStore.getState().setMode('garage')
+    goToGarage('engine')
   }
   return (
     <div className="panel drive-notice" role="alert">
@@ -198,18 +224,4 @@ function Readout({ label, value, tone = '' }: ReadoutProps) {
       <span className="gauge-value">{value}</span>
     </div>
   )
-}
-
-/** The GDD's "drive out" step: takes the stand's engine into the car and switches to the road. */
-export function useDriveOut() {
-  const stats = useStandStore((s) => s.stats)
-  const hasFailed = useStandStore((s) => s.stand.failure !== null)
-  const canDrive = stats !== null && !hasFailed
-  const driveOut = () => {
-    if (!canDrive) return
-    useStandStore.getState().stop()
-    useDriveStore.setState({ bestSpeedKmh: 0, zeroTo60S: null })
-    useGameStore.getState().setMode('drive')
-  }
-  return { canDrive, driveOut, idleRpm: gameData.standModel.idleRpm }
 }

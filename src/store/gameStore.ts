@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { STARTER_CAR_PARTS } from '../quests/shop'
 import {
   type CarParts,
   type CarSlot,
@@ -13,14 +14,11 @@ import {
 
 export type GameMode = 'garage' | 'drive'
 
-/** What the garage shows: the engine on its stand or the car it goes into. */
-export type GarageView = 'engine' | 'car'
+/** What the garage shows: the engine on its stand, the car it goes into, or the jobs waiting for it. */
+export type GarageView = 'engine' | 'car' | 'jobs'
 
-const STARTER_BUGGY: VehicleSetup = {
-  chassis: { body: 'buggy', gearbox: 'road', drive: 'twoWheel', wheels: 'std', tyres: 'allTerrain' },
-  brakes: 'disc',
-  suspension: 'offRoad',
-  cargoKg: 0,
+function buggyWith({ brakes, suspension, ...chassis }: CarParts): VehicleSetup {
+  return { chassis: { body: 'buggy', ...chassis }, brakes, suspension, cargoKg: 0 }
 }
 
 type GameStore = {
@@ -36,13 +34,14 @@ type GameStore = {
   readonly selectCarSlot: (slot: CarSlot | null) => void
   readonly setGarageGround: (ground: SurfaceId) => void
   readonly installCarPart: <S extends CarSlot>(slot: S, part: CarParts[S]) => void
+  readonly loadCarParts: (parts: CarParts) => void
   readonly setMode: (mode: GameMode) => void
   readonly toggleTransmission: () => void
 }
 
 export const useGameStore = create<GameStore>((set) => ({
   mode: 'garage',
-  vehicle: STARTER_BUGGY,
+  vehicle: buggyWith(STARTER_CAR_PARTS),
   transmission: 'manual',
   garageView: 'engine',
   selectedCarSlot: null,
@@ -51,6 +50,7 @@ export const useGameStore = create<GameStore>((set) => ({
   selectCarSlot: (selectedCarSlot) => set({ selectedCarSlot }),
   setGarageGround: (garageGround) => set({ garageGround }),
   installCarPart: (slot, part) => set((s) => ({ vehicle: withCarPart(s.vehicle, slot, part) })),
+  loadCarParts: (parts) => set({ vehicle: buggyWith(parts) }),
   setMode: (mode) => set({ mode }),
   toggleTransmission: () =>
     set((s) => ({ transmission: s.transmission === 'manual' ? 'automatic' : 'manual' })),
