@@ -2,6 +2,13 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-29 (stage 2: driving feel)
+
+- **Manual gearbox by default, automatic on M.** E/Shift up, Q/Ctrl down through R, N, 1…n; reverse only goes in below 1 m/s. The brake key never selects reverse on the manual box (it used to, which trapped players in R). The automatic keeps "hold brake at a stop to reverse", and the throttle at a stop always returns to first.
+- **The engine has its own rpm.** Clutch out (neutral, or 0.22 s per shift) it spins on its inertia, I·dω/dt = T − T_friction − T_pumping, and bounces off the limiter; clutch in it is locked to the wheels; pulling away in first or reverse the clutch slips at a throttle-dependent launch rpm. In a higher gear a slow car lugs. Off the throttle in gear the stand's pumping and friction drag brake the car.
+- **Driving sound is recorded, the stand's is synthesized.** Two CC0 running-engine loops crossfade with rpm; pitch follows the firing frequency with a 0.7 exponent so the top doesn't whine; quieter than the stand voice. The player liked the stand's synthesized voice, so it stays there.
+- **The chase camera orbits**: drag to swing round, wheel to zoom, double-click to reset; it eases back behind the car 2.5 s after letting go while moving.
+
 ## 2026-12-29 (stage 2: driving)
 
 - **Drive first, vehicle garage second.** Stage 2 runs 2.1, 2.3–2.6, then 2.2, so driving feel is tested early (the GDD's top risk).

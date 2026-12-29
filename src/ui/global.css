@@ -483,7 +483,7 @@ h3 {
 }
 
 .drive-gauges {
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   margin-top: 0;
 }
 
@@ -504,4 +504,66 @@ h3 {
 .drive-button {
   width: 100%;
   margin-top: 10px;
+}
+
+.drive-main {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tacho-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.gear-display {
+  font-size: 30px;
+  font-weight: 800;
+  min-width: 30px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.gear-display.limiter {
+  color: var(--danger);
+}
+
+.tacho {
+  position: relative;
+  height: 14px;
+  border-radius: 7px;
+  background: rgb(255 255 255 / 0.08);
+  overflow: hidden;
+}
+
+.tacho-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--ok);
+}
+
+.tacho-fill.limiter {
+  background: var(--danger);
+  animation: blink 0.15s steps(2) infinite;
+}
+
+.tacho-red {
+  position: absolute;
+  inset: 0 0 0 auto;
+  right: 0;
+  background: rgb(224 72 62 / 0.45);
+}
+
+.tacho-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  min-width: 78px;
+  text-align: right;
+}
+
+.transmission {
+  cursor: default;
 }

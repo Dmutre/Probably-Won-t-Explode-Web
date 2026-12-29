@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { BlockId } from '../sim/types'
+import { createDriveVoice, type DriveVoice } from './driveSound'
 import { engineSoundProfiles } from './profiles'
 import { burst, type SfxOutput, thump } from './sfx'
 import { createStarterVoice, type StarterVoice } from './starterSound'
@@ -31,6 +32,7 @@ let output: SfxOutput | null = null
 let master: GainNode | null = null
 let voice: EngineVoice | null = null
 let starter: StarterVoice | null = null
+let drive: DriveVoice | null = null
 
 export const useAudioSettings = create<{ isMuted: boolean; toggleMute: () => void }>((set, get) => ({
   isMuted: false,
@@ -55,6 +57,7 @@ export function unlockAudio(): void {
   output = { context, destination: master, noise: whiteNoise(context, 2) }
   voice = createEngineVoice(context, master)
   starter = createStarterVoice(output)
+  drive = createDriveVoice(output)
 }
 
 function whiteNoise(ctx: AudioContext, seconds: number): AudioBuffer {
@@ -95,6 +98,9 @@ export type EngineSoundState = {
   readonly idleRpm: number
   /** Extra loudness of the exhaust over a muffler, dB. */
   readonly exhaustLoudnessDb: number
+  readonly redlineRpm: number
+  /** On the road the recorded engine plays; on the stand, the synthesized one. */
+  readonly isDriving: boolean
 }
 
 export function updateEngineSound(state: EngineSoundState): void {
@@ -108,7 +114,7 @@ export function updateEngineSound(state: EngineSoundState): void {
     : state.isRunning
       ? IDLE_GAIN + THROTTLE_GAIN * state.throttle
       : COAST_GAIN * Math.min(1, state.rpm / state.idleRpm)
-  const level = baseLevel * 10 ** (state.exhaustLoudnessDb / 40)
+  const level = state.isDriving ? 0 : baseLevel * 10 ** (state.exhaustLoudnessDb / 40)
 
   voice.firing.frequency.setTargetAtTime(firingHz, now, SMOOTHING_S)
   voice.subOctave.frequency.setTargetAtTime(firingHz / 2, now, SMOOTHING_S)
@@ -120,6 +126,15 @@ export function updateEngineSound(state: EngineSoundState): void {
   voice.gain.gain.setTargetAtTime(level, now, SMOOTHING_S)
 
   starter?.update(state.isCranking, state.isRunning, engineSoundProfiles[state.block])
+  drive?.update({
+    isActive: state.isDriving && state.isRunning,
+    rpm: state.rpm,
+    idleRpm: state.idleRpm,
+    redlineRpm: state.redlineRpm,
+    throttle: state.throttle,
+    cylinders: state.cylinders,
+    exhaustLoudnessDb: state.exhaustLoudnessDb,
+  })
 }
 
 /** A misfire: the unburnt mixture pops in the exhaust. */

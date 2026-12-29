@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { Transmission } from '../sim'
 import type { BrakesId, Chassis, SuspensionId } from '../sim/vehicle'
 
 export type GameMode = 'garage' | 'drive'
@@ -21,13 +22,19 @@ const STARTER_BUGGY: VehicleSetup = {
 type GameStore = {
   readonly mode: GameMode
   readonly vehicle: VehicleSetup
+  /** Manual by default: the player shifts, revs and feels the engine. */
+  readonly transmission: Transmission
   readonly setMode: (mode: GameMode) => void
+  readonly toggleTransmission: () => void
 }
 
 export const useGameStore = create<GameStore>((set) => ({
   mode: 'garage',
   vehicle: STARTER_BUGGY,
+  transmission: 'manual',
   setMode: (mode) => set({ mode }),
+  toggleTransmission: () =>
+    set((s) => ({ transmission: s.transmission === 'manual' ? 'automatic' : 'manual' })),
 }))
 
 /** What the dashboard shows while driving; written by the vehicle every frame. */
@@ -42,6 +49,8 @@ export type DriveReadout = {
   /** Last 0–60 km/h time from a standstill, seconds. */
   readonly zeroTo60S: number | null
   readonly isOnGaragePad: boolean
+  readonly redlineRpm: number
+  readonly isAtLimiter: boolean
 }
 
 export const useDriveStore = create<
@@ -56,6 +65,8 @@ export const useDriveStore = create<
   bestSpeedKmh: 0,
   zeroTo60S: null,
   isOnGaragePad: false,
+  redlineRpm: 6000,
+  isAtLimiter: false,
   resetCount: 0,
   requestReset: () => set({ resetCount: get().resetCount + 1 }),
 }))

@@ -110,7 +110,7 @@
   "hud.best": "Best",
   "hud.zeroTo60": "0–60",
   "hud.grade": "Grade",
-  "hud.controls": "W / ↑ gas · S / ↓ brake, hold at a stop to reverse · A D steer · Space brake · R reset",
+  "hud.controls": "W gas · S brake · A D steer · E / Shift gear up · Q / Ctrl gear down · M manual/auto · R reset · drag to look around",
   "hud.garagePrompt": "G: open the garage",
   "hud.reverse": "R",
   "unit.kmh": "km/h",
@@ -123,5 +123,9 @@
   "surface.mud": "Mud",
   "surface.ramp10": "Ramp 10%",
   "surface.ramp15": "Ramp 15%",
-  "surface.ramp25": "Ramp 25%"
+  "surface.ramp25": "Ramp 25%",
+  "hud.neutral": "N",
+  "hud.manual": "Manual",
+  "hud.automatic": "Auto",
+  "hud.autoControls": "W gas · S brake, hold at a stop to reverse · A D steer · M manual/auto · R reset · drag to look around"
 }

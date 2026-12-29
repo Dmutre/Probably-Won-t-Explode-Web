@@ -46,5 +46,23 @@
         "gain": 1
       }
     }
+  },
+  "driveLoops": {
+    "low": {
+      "url": "audio/engine-loop-low.wav",
+      "fundamentalHz": 42.9
+    },
+    "high": {
+      "url": "audio/engine-loop-high.wav",
+      "fundamentalHz": 69.9
+    },
+    "pitchExponent": 0.7,
+    "minPlaybackRate": 0.5,
+    "maxPlaybackRate": 2.6,
+    "idleGain": 0.05,
+    "throttleGain": 0.11,
+    "overrunGain": 0.035,
+    "lowpassIdleHz": 700,
+    "lowpassThrottleHz": 3200
   }
 }

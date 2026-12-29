@@ -175,6 +175,10 @@
     "maxReverseKmh": 15,
     "maxSteerRad": 0.55,
     "steerHalvesAtKmh": 60,
-    "upshiftMaxShareOfRedline": 0.97
+    "upshiftMaxShareOfRedline": 0.97,
+    "shiftTimeS": 0.22,
+    "maxReverseEngageMs": 1.0,
+    "launchRpmShareOfPeakTorque": 0.7,
+    "engineBrakeMinShareOfIdle": 1.1
   }
 }

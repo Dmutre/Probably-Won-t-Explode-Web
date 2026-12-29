@@ -1,5 +1,27 @@
 import { useEffect, useRef } from 'react'
 
+const SHIFT_UP_KEYS = ['KeyE', 'ShiftLeft', 'ShiftRight']
+const SHIFT_DOWN_KEYS = ['KeyQ', 'ControlLeft', 'ControlRight']
+
+/**
+ * Gear changes asked for since the physics last looked: one press, one shift, however long the key is held.
+ * Call `take()` in the physics step.
+ */
+export function useShiftRequests(): React.RefObject<{ take: () => -1 | 0 | 1 }> {
+  const pending = useRef<(-1 | 1)[]>([])
+  const api = useRef({ take: (): -1 | 0 | 1 => pending.current.shift() ?? 0 })
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.repeat) return
+      if (SHIFT_UP_KEYS.includes(event.code)) pending.current.push(1)
+      if (SHIFT_DOWN_KEYS.includes(event.code)) pending.current.push(-1)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  return api
+}
+
 /** Keys held right now, by `KeyboardEvent.code`. Read inside the physics step, never stored in React state. */
 export function useHeldKeys(): React.RefObject<Set<string>> {
   const held = useRef(new Set<string>())

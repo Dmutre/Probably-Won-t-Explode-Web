@@ -25,7 +25,7 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 - [x] 2.1 Tyres and suspension data (balance.py first; road/all-terrain/mud tyres per ground, city/off-road/heavy-duty suspension)
 - [x] 2.3 Driving simulation (pure: automatic gearbox, wheel force capped by traction, braking with brake heat; top speed matches the garage number)
 - [x] 2.4 Test ground (runway, 10/15/25% ramps, sand, mud, braking zone, garage pad)
-- [x] 2.5 Controls, camera, HUD (keyboard; gamepad still to do)
+- [x] 2.5 Controls, camera, HUD (keyboard; manual/automatic gearbox, orbit camera, tachometer; gamepad still to do)
 - [x] 2.6 Vehicle models (buggy with the stand's engine on board; pickup still to do)
 - [ ] 2.2 Vehicle in the garage
 - [ ] 2.7 Playtest

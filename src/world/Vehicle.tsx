@@ -16,7 +16,6 @@ import {
   type DrivetrainState,
   startDrivetrain,
   stepDrivetrain,
-  torqueAt,
   tyreGrip,
   vehicleMassKg,
   wheelRadiusM,
@@ -25,8 +24,9 @@ import { msToKmh, TORQUE_RPM_PER_KW } from '../sim/constants'
 import { useDriveStore, useGameStore } from '../store/gameStore'
 import { useStandStore } from '../store/standStore'
 import { BuggyBody, WheelModel } from './BuggyModel'
+import { ChaseCamera } from './ChaseCamera'
 import { isOnGaragePad, rampAt, surfaceAt, testGround } from './testGround'
-import { readControls, smoothSteer, useHeldKeys } from './useDriveKeys'
+import { readControls, smoothSteer, useHeldKeys, useShiftRequests } from './useDriveKeys'
 
 // The buggy on the test ground. Rapier's ray-cast vehicle handles wheels, springs and contact; every force
 // comes from our drivetrain (src/sim/driving.ts): engine torque through the gears, traction, brakes, drag.
@@ -60,6 +60,7 @@ export function Vehicle() {
   const controller = useRef<DynamicRayCastVehicleController | null>(null)
   const wheelGroups = useRef<(Group | null)[]>([])
   const keys = useHeldKeys()
+  const shifts = useShiftRequests()
   const { world } = useRapier()
 
   const car: Car | null = useMemo(
@@ -128,6 +129,7 @@ export function Vehicle() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.code === 'KeyR') useDriveStore.getState().requestReset()
+      if (event.code === 'KeyM') useGameStore.getState().toggleTransmission()
       if (event.code === 'KeyG' && useDriveStore.getState().isOnGaragePad)
         useGameStore.getState().setMode('garage')
     }
@@ -148,15 +150,22 @@ export function Vehicle() {
     d.steer = smoothSteer(d.steer, controls.steerTarget, dtS)
     const speedMs = vehicle.currentVehicleSpeed()
 
+    const { engineBrakeNmPerLitre, frictionNmPerLitrePerKrpm } = gameData.standModel
+    const environment = {
+      idleRpm,
+      airTempC,
+      engineBrakeNmPerLitre,
+      frictionNmPerLitrePerKrpm,
+      transmission: useGameStore.getState().transmission,
+    }
     const step = stepDrivetrain(
       d.state,
-      { throttle: controls.throttle, brake: controls.brake, steer: d.steer },
+      { throttle: controls.throttle, brake: controls.brake, steer: d.steer, shift: shifts.current.take() },
       speedMs,
       dtS,
       car,
       conditions,
-      idleRpm,
-      airTempC,
+      environment,
       vehicleData,
       vehicleData.driving,
     )
@@ -238,36 +247,6 @@ export function Vehicle() {
   )
 }
 
-const CAMERA_BEHIND_M = 6.5
-const CAMERA_ABOVE_M = 2.6
-const LOOK_ABOVE_M = 0.8
-// Stiff enough to keep up at 150 km/h, soft enough to smooth out bumps.
-const CAMERA_FOLLOW_PER_S = 10
-const cameraGoal = new Vector3()
-const cameraLook = new Vector3()
-
-/** Follows behind the car, easing so bumps and turns don't jerk the view. */
-function ChaseCamera({ body }: { readonly body: React.RefObject<RapierRigidBody | null> }) {
-  useFrame(({ camera }, frameS) => {
-    const chassis = body.current
-    if (!chassis) return
-    const p = chassis.translation()
-    const r = chassis.rotation()
-    scratchQuat.set(r.x, r.y, r.z, r.w)
-    // Only the heading: pitch and roll would throw the camera about on ramps.
-    scratchForward.copy(FORWARD).applyQuaternion(scratchQuat).setY(0).normalize()
-    cameraGoal.set(
-      p.x - scratchForward.x * CAMERA_BEHIND_M,
-      p.y + CAMERA_ABOVE_M,
-      p.z - scratchForward.z * CAMERA_BEHIND_M,
-    )
-    camera.position.lerp(cameraGoal, 1 - Math.exp(-CAMERA_FOLLOW_PER_S * frameS))
-    cameraLook.set(p.x, p.y + LOOK_ABOVE_M, p.z)
-    camera.lookAt(cameraLook)
-  })
-  return null
-}
-
 const UP = new Vector3(0, 1, 0)
 const FORWARD = new Vector3(0, 0, 1)
 const scratchQuat = new Quaternion()
@@ -294,10 +273,11 @@ function publish(
 ) {
   d.timeS += dtS
   const speedKmh = msToKmh(Math.abs(speedMs))
-  const torqueNm = throttle * torqueAt(car.engine.curve, d.state.engineRpm)
+  const torqueNm = Math.max(0, d.state.engineTorqueNm)
   Object.assign(engineTelemetry, {
     rpm: d.state.engineRpm,
-    throttle,
+    // A limiter bounce or a shift unloads the sound, like the real engine.
+    throttle: d.state.isAtLimiter || d.state.shiftingS > 0 ? throttle * 0.3 : throttle,
     powerKw: (torqueNm * d.state.engineRpm) / TORQUE_RPM_PER_KW,
     isRunning: true,
     isCranking: false,
@@ -333,5 +313,7 @@ function publish(
     bestSpeedKmh: Math.max(store.bestSpeedKmh, speedKmh),
     zeroTo60S,
     isOnGaragePad: isOnGaragePad(x, z),
+    redlineRpm: car.engine.redlineRpm,
+    isAtLimiter: d.state.isAtLimiter,
   })
 }

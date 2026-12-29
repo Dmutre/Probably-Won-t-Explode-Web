@@ -4,15 +4,21 @@ import { useDriveStore, useGameStore } from '../store/gameStore'
 import { useStandStore } from '../store/standStore'
 import { whole } from './format'
 
-/** The dashboard while driving: speed and gear first, then what the GDD's quests ask about. */
+// The tachometer reads up to a little past the redline, so the red band and the limiter show.
+const TACHO_OVER_REDLINE_SHARE = 1.1
+
+/** The dashboard while driving: rpm and gear first (the feel of the engine), then what the quests ask about. */
 export function DriveHud() {
   const t = useT()
   const readout = useDriveStore()
   const brakes = useGameStore((s) => s.vehicle.brakes)
+  const transmission = useGameStore((s) => s.transmission)
   const setMode = useGameStore((s) => s.setMode)
   const { fadeTempC, failTempC } = vehicleData.brakes[brakes]
   const brakeTone = readout.brakeTempC >= failTempC ? 'danger' : readout.brakeTempC >= fadeTempC ? 'warn' : ''
-  const gear = readout.gear < 0 ? t('hud.reverse') : String(readout.gear)
+  const gear =
+    readout.gear < 0 ? t('hud.reverse') : readout.gear === 0 ? t('hud.neutral') : String(readout.gear)
+  const tachoMax = readout.redlineRpm * TACHO_OVER_REDLINE_SHARE
 
   return (
     <>
@@ -21,19 +27,39 @@ export function DriveHud() {
           <span className="speedo-value">{whole(readout.speedKmh)}</span>
           <span className="speedo-unit">{t('unit.kmh')}</span>
         </div>
-        <div className="gauges drive-gauges">
-          <Readout label={t('hud.gear')} value={gear} />
-          <Readout label={t('hud.rpm')} value={whole(readout.rpm)} />
-          <Readout label={t('hud.brakes')} value={`${whole(readout.brakeTempC)} °C`} tone={brakeTone} />
-          <Readout label={t('hud.grade')} value={`${whole(readout.gradePercent)}%`} />
-          <Readout label={t('hud.best')} value={`${whole(readout.bestSpeedKmh)} ${t('unit.kmh')}`} />
-          <Readout
-            label={t('hud.zeroTo60')}
-            value={readout.zeroTo60S === null ? '—' : `${readout.zeroTo60S.toFixed(1)} ${t('unit.seconds')}`}
-          />
+        <div className="drive-main">
+          <div className="tacho-row">
+            <span className={readout.isAtLimiter ? 'gear-display limiter' : 'gear-display'}>{gear}</span>
+            {/* The bar is decorative: the rpm is written out next to it. */}
+            <div className="tacho" aria-hidden="true">
+              <div className="tacho-red" style={{ left: `${(readout.redlineRpm / tachoMax) * 100}%` }} />
+              <div
+                className={readout.isAtLimiter ? 'tacho-fill limiter' : 'tacho-fill'}
+                style={{ width: `${Math.min(100, (readout.rpm / tachoMax) * 100)}%` }}
+              />
+            </div>
+            <span className="tacho-value">
+              {whole(readout.rpm)} {t('hud.rpm')}
+            </span>
+            <span className="chip transmission">
+              {transmission === 'manual' ? t('hud.manual') : t('hud.automatic')}
+            </span>
+          </div>
+          <div className="gauges drive-gauges">
+            <Readout label={t('hud.brakes')} value={`${whole(readout.brakeTempC)} °C`} tone={brakeTone} />
+            <Readout label={t('hud.grade')} value={`${whole(readout.gradePercent)}%`} />
+            <Readout label={t('hud.best')} value={`${whole(readout.bestSpeedKmh)} ${t('unit.kmh')}`} />
+            <Readout
+              label={t('hud.zeroTo60')}
+              value={
+                readout.zeroTo60S === null ? '—' : `${readout.zeroTo60S.toFixed(1)} ${t('unit.seconds')}`
+              }
+            />
+          </div>
         </div>
         <p className="muted">
-          {t(`surface.${readout.surface}` as TextKey)} · {t('hud.controls')}
+          {t(`surface.${readout.surface}` as TextKey)} ·{' '}
+          {t(transmission === 'manual' ? 'hud.controls' : 'hud.autoControls')}
         </p>
       </section>
       <div className="panel drive-actions">
@@ -60,7 +86,7 @@ function Readout({ label, value, tone = '' }: ReadoutProps) {
   )
 }
 
-/** Fills the GDD's "drive out" step: starts the stand's engine in the car and switches to the road. */
+/** The GDD's "drive out" step: takes the stand's engine into the car and switches to the road. */
 export function useDriveOut() {
   const stats = useStandStore((s) => s.stats)
   const hasFailed = useStandStore((s) => s.stand.failure !== null)
