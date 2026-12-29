@@ -121,8 +121,9 @@ export function engineLayout(block: BlockSpec): EngineLayout {
   const intakePlenum: Vec3 = isV
     ? [0, headTopY + 0.08, 0]
     : [-(widthM / 2 + 0.2), crankY + BANK.headTopY + 0.04, 0]
+  // Far enough behind the flywheel housing that a turbo's compressor clears it.
   const exhaustMerge: Vec3 = isV
-    ? [0, crankY - 0.05, backZ - 0.32]
+    ? [0, crankY - 0.05, backZ - 0.45]
     : [widthM / 2 + 0.2, crankY + 0.2, backZ - 0.2]
   const tailpipeEnd: Vec3 = [exhaustMerge[0], 0.22, backZ - 1.05]
   const radiatorCenter: Vec3 = [0, crankY + 0.2, frontZ + 0.5]
@@ -144,9 +145,10 @@ export function engineLayout(block: BlockSpec): EngineLayout {
     tailpipeEnd,
     intakePlenum,
     radiatorCenter,
+    // Bolted to the back of the head (inline, driven off the cam) or the back of the valley (V8).
     distributor: isV
       ? [0, headTopY + 0.02, backZ + 0.02]
-      : [-(widthM / 2) + 0.02, crankY + BANK.coverTopY + 0.02, backZ + 0.02],
+      : [-(widthM / 2) + 0.07, crankY + BANK.headTopY - 0.02, backZ - 0.05],
     headTopY,
     sockets: {
       pistons: [0, crankY + (isV ? 0.2 : BANK.pistonRestY), 0],

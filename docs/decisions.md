@@ -2,6 +2,12 @@
 
 Add new decisions at the top: what was decided, why, date. Never delete old ones; mark them as cancelled.
 
+## 2026-12-29 (per-engine sound, routed wiring)
+
+- **Every engine type has its own sound** (`src/data/sound.json`): harmonics, a V8's uneven-firing burble, a diesel's knock, and a light or heavy CC0 start recording played at its own speed and brightness.
+- **Every hose, pipe and wire follows a route in `src/garage/routes.ts`**, and `tests/garage/routes.test.ts` checks for every block and radiator that none passes through the engine's solid parts (`src/garage/solids.ts`). Models draw exactly these routes. A new pipe gets a route and is added to the test.
+- **Routing follows real engines:** V8 plug leads climb over the valve covers to the distributor at the back of the valley; radiator hoses cross the fan plane outside the blades; the lower hose enters a pump inlet on the timing cover; diesel injection lines rise at the front and run as a bundle along the head; the inline turbo's charge pipe runs low across the back; V8 collectors pass under the flywheel housing; the V8 turbo sits far enough back to clear it.
+
 ## 2026-12-29 (starter recording, coast-down)
 
 - **The starter is a real recording** (CC0, looneybits, OpenGameArt; see `docs/assets.md`), replacing the synthesized starter that did not sound real. The cranking section loops while the starter turns (slower for one cylinder, faster for eight); when the engine catches, the recording plays on from its catch and the synthesized engine voice takes over. GDD allows ready free assets for sounds other than the engine itself.

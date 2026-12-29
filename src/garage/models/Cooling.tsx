@@ -4,14 +4,13 @@ import { DoubleSide, type InstancedMesh, Object3D } from 'three'
 import { gameData } from '../../data'
 import type { SlotPartId } from '../../sim'
 import { palette } from '../../ui/palette'
-import type { EngineLayout, Vec3 } from '../layout'
-import { add, Metal, Tube } from './primitives'
+import type { EngineLayout } from '../layout'
+import { radiatorBracketRoutes, radiatorFrame, radiatorHoseRoutes, waterPumpInlet } from '../routes'
+import { ENGINE_PARTS } from '../solids'
+import { Metal, Tube } from './primitives'
 
-// A radiator's face area grows with the heat it sheds, so width and height grow with the square root.
-const REFERENCE_RADIATOR_KW = 100
-const REFERENCE_CORE_M = { width: 0.56, height: 0.46 }
-const CORE_DEPTH_M = 0.05
-const TANK_WIDTH_M = 0.07
+const CORE_DEPTH_M = ENGINE_PARTS.radiatorCore.depth
+const TANK_WIDTH_M = ENGINE_PARTS.radiatorTankWidthM
 const FIN_PITCH_M = 0.018
 const SHROUD_RADIUS_M = 0.24
 
@@ -22,17 +21,11 @@ type RadiatorProps = { readonly layout: EngineLayout; readonly cooling: SlotPart
  * facing the engine, hose necks, and two brackets that bolt it to the front of the engine.
  */
 export function Radiator({ layout, cooling }: RadiatorProps) {
-  const scale = Math.sqrt(gameData.parts.cooling[cooling].capacityKw / REFERENCE_RADIATOR_KW)
-  const width = REFERENCE_CORE_M.width * scale
-  const height = REFERENCE_CORE_M.height * scale
-  const center = layout.radiatorCenter
-  const tankX = width / 2 + TANK_WIDTH_M / 2
-  const shroudRadius = SHROUD_RADIUS_M * Math.min(1, scale)
-
-  const inlet: Vec3 = add(center, [-tankX, height * 0.35, -0.04])
-  const outlet: Vec3 = add(center, [tankX, -height * 0.35, -0.04])
-  const thermostat: Vec3 = [0, layout.crankY + 0.5, layout.frontZ]
-  const waterPump: Vec3 = [0.05, layout.crankY + 0.27, layout.frontZ + 0.04]
+  // Size and hose ends come from the same functions the clearance test checks (routes.ts, solids.ts).
+  const frame = radiatorFrame(layout, gameData.parts.cooling[cooling].capacityKw)
+  const { width, height, center, tankX } = frame
+  const shroudRadius = SHROUD_RADIUS_M * Math.min(1, width / ENGINE_PARTS.radiatorCore.width)
+  const pumpInlet = waterPumpInlet(layout)
 
   return (
     <group>
@@ -62,18 +55,19 @@ export function Radiator({ layout, cooling }: RadiatorProps) {
           <meshStandardMaterial color={palette.rubber} flatShading side={DoubleSide} />
         </mesh>
       </group>
-      <Tube
-        points={[inlet, add(inlet, [0.05, 0.1, -0.12]), thermostat]}
-        radiusM={0.028}
-        color={palette.rubber}
-        metalness={0}
-      />
-      <Tube
-        points={[outlet, add(outlet, [-0.05, -0.05, -0.15]), waterPump]}
-        radiusM={0.028}
-        color={palette.rubber}
-        metalness={0}
-      />
+      {[...radiatorHoseRoutes(layout, frame), ...radiatorBracketRoutes(layout, frame)].map((route) => (
+        <Tube
+          key={route.name}
+          points={route.points}
+          radiusM={route.radiusM}
+          color={route.name.includes('bracket') ? palette.castIron : palette.rubber}
+          metalness={route.name.includes('bracket') ? 0.5 : 0}
+        />
+      ))}
+      <mesh position={pumpInlet} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.034, 0.034, 0.05, 10]} />
+        <Metal color={palette.aluminium} metalness={0.6} />
+      </mesh>
     </group>
   )
 }

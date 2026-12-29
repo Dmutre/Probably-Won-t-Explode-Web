@@ -6,14 +6,15 @@ import type { SlotPartId } from '../../sim'
 import { palette } from '../../ui/palette'
 import { BANK, type BankLayout, type EngineLayout } from '../layout'
 import { engineMotion } from '../motion'
+import { ENGINE_PARTS } from '../solids'
 import { crankcaseGeometry, oilPanGeometry, timingCoverGeometry, valveCoverGeometry } from './castings'
 import { Metal, Tube } from './primitives'
 
 // Flywheel housing behind the block: a short cone, wide at the block and narrower at the back.
 const OIL_PAN_DEPTH_M = 0.11
-const HOUSING_OFFSET_M = 0.07
-const HOUSING_LENGTH_M = 0.14
-const HOUSING_FRONT_RADIUS_SHARE = 0.62
+const HOUSING_OFFSET_M = ENGINE_PARTS.housingOffsetM
+const HOUSING_LENGTH_M = ENGINE_PARTS.housingLengthM
+const HOUSING_FRONT_RADIUS_SHARE = ENGINE_PARTS.housingFrontRadiusShare
 const HOUSING_BACK_RADIUS_SHARE = 0.5
 
 type BlockProps = {
@@ -362,8 +363,9 @@ function FrontDrive({ layout }: { readonly layout: EngineLayout }) {
 }
 
 const FAN_BLADE_ANGLES = Array.from({ length: 5 }, (_, i) => (i * Math.PI * 2) / 5)
-const FAN_OFFSET_M = 0.16
-const FAN_RADIUS_M = 0.2
+const FAN_OFFSET_M = ENGINE_PARTS.fanOffsetM
+// Blade length; with the hub it spans ENGINE_PARTS.fanRadiusM, the disc the clearance test checks.
+const FAN_RADIUS_M = ENGINE_PARTS.fanRadiusM - 0.03
 const FAN_PITCH_RAD = 0.45
 
 /**

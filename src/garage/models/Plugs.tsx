@@ -1,27 +1,32 @@
 import type { SlotPartId } from '../../sim'
 import { palette } from '../../ui/palette'
 import type { EngineLayout, PlugSeat, Vec3 } from '../layout'
-import { add, Metal, Tube } from './primitives'
+import {
+  alongPlug,
+  coilLeadRoute,
+  directCoil,
+  directCoilLeadRoute,
+  plugLeadRoutes,
+  type Route,
+} from '../routes'
+import { Metal, Tube } from './primitives'
 
 const PLUG_LENGTH_M = 0.12
-const LEAD_START_M = 0.08
-
-/** Point `distanceM` along a plug's axis from its seat. */
-function alongPlug(seat: PlugSeat, distanceM: number): Vec3 {
-  return add(seat.position, [-Math.sin(seat.tiltRad) * distanceM, Math.cos(seat.tiltRad) * distanceM, 0])
-}
+const GLOW_BUS_HEIGHT_M = 0.08
 
 type PlugsProps = { readonly layout: EngineLayout; readonly plugs: SlotPartId['plugs'] }
 
 /**
  * Ignition as real engines do it. Several cylinders: leads from every plug to a distributor that hands
  * the coil's spark round in turn. One cylinder (the Rattler): nothing to distribute, so the coil feeds its
- * single plug directly. Diesels have no spark at all: glow plugs on a bus bar.
+ * single plug directly. Diesels have no spark at all: glow plugs on a bus bar. Lead paths come from
+ * routes.ts, where a test checks they clear the engine.
  */
 export function Plugs({ layout, plugs }: PlugsProps) {
   const isWorn = plugs === 'sparkWorn' || plugs === 'glowWorn'
   const isGlow = plugs === 'glowNew' || plugs === 'glowWorn'
   const color = isWorn ? palette.plugsWorn : palette.plugs
+  const single = layout.plugs.length === 1 ? layout.plugs[0] : undefined
 
   return (
     <group>
@@ -43,12 +48,12 @@ export function Plugs({ layout, plugs }: PlugsProps) {
       ))}
       {isGlow ? (
         <Tube
-          points={layout.plugs.map((seat) => alongPlug(seat, LEAD_START_M))}
+          points={layout.plugs.map((seat) => alongPlug(seat, GLOW_BUS_HEIGHT_M))}
           radiusM={0.01}
           color={palette.chrome}
         />
-      ) : layout.plugs.length === 1 ? (
-        <DirectCoil seat={layout.plugs[0]} />
+      ) : single ? (
+        <DirectCoil seat={single} />
       ) : (
         <DistributedIgnition layout={layout} />
       )}
@@ -56,60 +61,40 @@ export function Plugs({ layout, plugs }: PlugsProps) {
   )
 }
 
+function Lead({ route }: { readonly route: Route }) {
+  return (
+    <Tube points={route.points} radiusM={route.radiusM} color={palette.wire} metalness={0} segments={24} />
+  )
+}
+
 function Coil({ at }: { readonly at: Vec3 }) {
   return (
-    <mesh position={at} rotation={[Math.PI / 2, 0, 0]} castShadow>
-      <cylinderGeometry args={[0.035, 0.035, 0.12, 10]} />
+    <mesh position={at} castShadow>
+      <cylinderGeometry args={[0.035, 0.035, 0.1, 10]} />
       <Metal color={palette.coil} metalness={0.2} />
     </mesh>
   )
 }
 
-function DirectCoil({ seat }: { readonly seat: PlugSeat | undefined }) {
-  if (!seat) return null
-  const top = alongPlug(seat, LEAD_START_M)
-  const coil = add(top, [0.14, 0.02, -0.12])
+function DirectCoil({ seat }: { readonly seat: PlugSeat }) {
   return (
     <>
-      <Coil at={coil} />
-      <Tube
-        points={[top, add(top, [0.04, 0.07, -0.04]), coil]}
-        radiusM={0.008}
-        color={palette.wire}
-        metalness={0}
-        segments={10}
-      />
+      <Coil at={directCoil(seat)} />
+      <Lead route={directCoilLeadRoute(seat)} />
     </>
   )
 }
 
 function DistributedIgnition({ layout }: { readonly layout: EngineLayout }) {
-  const cap: Vec3 = add(layout.distributor, [0, 0.1, 0])
-  const coil: Vec3 = add(layout.distributor, [0.12, 0.02, -0.08])
+  const coil = coilLeadRoute(layout).points[0]
   return (
     <>
       <Distributor at={layout.distributor} />
-      <Coil at={coil} />
-      <Tube
-        points={[coil, add(coil, [-0.04, 0.08, 0.02]), add(cap, [0, 0.03, 0])]}
-        radiusM={0.008}
-        color={palette.wire}
-        metalness={0}
-        segments={10}
-      />
-      {layout.plugs.map((seat) => {
-        const top = alongPlug(seat, LEAD_START_M)
-        return (
-          <Tube
-            key={`${seat.position[0]}:${seat.position[2]}`}
-            points={[top, alongPlug(seat, LEAD_START_M + 0.08), cap]}
-            radiusM={0.008}
-            color={palette.wire}
-            metalness={0}
-            segments={12}
-          />
-        )
-      })}
+      {coil && <Coil at={[coil[0], coil[1] - 0.04, coil[2]]} />}
+      <Lead route={coilLeadRoute(layout)} />
+      {plugLeadRoutes(layout).map((route) => (
+        <Lead key={route.name} route={route} />
+      ))}
     </>
   )
 }

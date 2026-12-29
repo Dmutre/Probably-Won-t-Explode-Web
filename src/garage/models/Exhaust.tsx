@@ -5,52 +5,42 @@ import type { SlotPartId } from '../../sim'
 import { palette } from '../../ui/palette'
 import type { EngineLayout, Vec3 } from '../layout'
 import { engineMotion } from '../motion'
+import {
+  chargePipeRoute,
+  collectorOf,
+  exhaustCollectorRoutes,
+  exhaustRunnerRoutes,
+  turboScale,
+} from '../routes'
 import { add, Metal, Tube } from './primitives'
 
 const RUNNER_RADIUS_M = 0.032
 const MUFFLER_LENGTH_M = 0.46
 const HOT = new Color(palette.exhaustHot)
 
-/** Runners from every exhaust port into a collector per bank, then to the merge point behind the engine. */
+/**
+ * Runners from every exhaust port into a collector per bank, then around the flywheel housing to the
+ * merge point behind the engine. Paths from routes.ts, where a test checks they clear the engine.
+ */
 export function ExhaustManifold({ layout }: { readonly layout: EngineLayout }) {
   return (
     <group>
-      {layout.exhaustPorts.map((ports, bankIndex) => {
-        const outward = Math.sign(ports[0]?.[0] ?? 1) || 1
-        const collectorY = (ports[0]?.[1] ?? layout.crankY) - 0.14
-        const collectorX = (ports[0]?.[0] ?? 0) + outward * 0.12
-        const collectorBack: Vec3 = [collectorX, collectorY, layout.backZ - 0.02]
-        return (
-          <group key={layout.banks[bankIndex]?.angleRad ?? bankIndex}>
-            {ports.map((port) => (
-              <mesh key={`flange:${port[2]}`} position={add(port, [outward * 0.008, 0, 0])}>
-                <boxGeometry args={[0.016, 0.09, 0.09]} />
-                <Metal color={palette.castIron} metalness={0.5} />
-              </mesh>
-            ))}
-            {ports.map((port) => (
-              <GlowingTube
-                key={port[2]}
-                points={[
-                  port,
-                  add(port, [outward * 0.09, -0.02, 0]),
-                  [collectorX, collectorY, port[2] - 0.04],
-                ]}
-                radiusM={RUNNER_RADIUS_M}
-              />
-            ))}
-            <GlowingTube
-              points={[
-                [collectorX, collectorY, (ports[ports.length - 1]?.[2] ?? 0) + 0.04],
-                [collectorX, collectorY, layout.backZ + 0.05],
-                collectorBack,
-                layout.exhaustMerge,
-              ]}
-              radiusM={RUNNER_RADIUS_M * 1.3}
-            />
-          </group>
-        )
+      {layout.exhaustPorts.flatMap((ports) => {
+        const { outward } = collectorOf(layout, ports)
+        return ports.map((port) => (
+          <mesh key={`flange:${port[0]}:${port[2]}`} position={add(port, [outward * 0.008, 0, 0])}>
+            <boxGeometry args={[0.016, 0.09, 0.09]} />
+            <Metal color={palette.castIron} metalness={0.5} />
+          </mesh>
+        ))
       })}
+      {[...exhaustRunnerRoutes(layout), ...exhaustCollectorRoutes(layout)].map((route) => (
+        <GlowingTube
+          key={`${route.name}:${route.points[0]?.join(',')}`}
+          points={route.points}
+          radiusM={route.radiusM}
+        />
+      ))}
     </group>
   )
 }
@@ -129,9 +119,9 @@ export function Turbo({
   readonly boost: SlotPartId['boost']
 }) {
   if (boost === 'none') return null
-  const scale = boost === 'big' ? 1.35 : 1
+  const scale = turboScale(boost)
   const at = layout.exhaustMerge
-  const compressor: Vec3 = add(at, [0, 0.02, 0.14 * scale])
+  const charge = chargePipeRoute(layout, boost)
   return (
     <group>
       <group position={at} scale={scale}>
@@ -149,13 +139,8 @@ export function Turbo({
         </mesh>
       </group>
       <Tube
-        points={[
-          compressor,
-          add(compressor, [0, 0.18, -0.12]),
-          [layout.intakePlenum[0], layout.intakePlenum[1] + 0.05, layout.backZ - 0.28],
-          [layout.intakePlenum[0], layout.intakePlenum[1], layout.backZ + 0.02],
-        ]}
-        radiusM={0.04 * scale}
+        points={charge.points}
+        radiusM={charge.radiusM * scale}
         color={palette.aluminium}
         metalness={0.6}
       />
