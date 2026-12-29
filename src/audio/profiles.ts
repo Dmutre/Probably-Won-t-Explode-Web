@@ -12,22 +12,8 @@ export type StarterSample = {
   readonly catchAtS: number
 }
 
-/**
- * How one engine type sounds. The firing frequency comes from rpm and cylinders; this is the character.
- */
+/** How one engine type sounds when it starts: which recording, how fast and how bright. */
 export type EngineSoundProfile = {
-  /** Relative amplitudes of the firing frequency's harmonics. */
-  readonly harmonics: readonly number[]
-  /** Loudness swing from uneven firing (a cross-plane V8's burble), as a share of the level. */
-  readonly lopeDepth: number
-  /** Frequency of that swing as a share of the firing frequency (a V8 repeats its pattern every cycle). */
-  readonly lopeShareOfFiring: number
-  /** Diesel knock: a burst of high noise on every firing, as a share of the level. */
-  readonly clatter: number
-  readonly clatterHz: number
-  readonly lowpassBaseHz: number
-  readonly lowpassThrottleHz: number
-  readonly gain: number
   readonly starter: {
     readonly sample: StarterSampleId
     readonly playbackRate: number

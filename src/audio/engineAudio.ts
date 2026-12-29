@@ -1,13 +1,14 @@
 import { create } from 'zustand'
 import type { BlockId } from '../sim/types'
-import { type EngineSoundProfile, engineSoundProfiles } from './profiles'
+import { engineSoundProfiles } from './profiles'
 import { burst, type SfxOutput, thump } from './sfx'
 import { createStarterVoice, type StarterVoice } from './starterSound'
 
 // Engine sound synthesized in the browser (GDD: "Engine sound: synthesized, driven by rpm").
 // The fundamental is the firing frequency: rpm / 60 revolutions a second, and a four-stroke cylinder
-// fires every second revolution, so cylinders / 2 firings per revolution. Each engine type adds its own
-// character from src/data/sound.json: its harmonics, a V8's uneven-firing burble, a diesel's knock.
+// fires every second revolution, so cylinders / 2 firings per revolution. A sawtooth at that frequency
+// plus a square an octave below, through a lowpass that opens with the throttle. The engine type changes
+// the pitch through the firing frequency; the starter recording differs per type (src/data/sound.json).
 
 const MASTER_VOLUME = 0.5
 const IDLE_GAIN = 0.07
@@ -15,26 +16,21 @@ const THROTTLE_GAIN = 0.2
 const SMOOTHING_S = 0.04
 /** Switched off, the crank still pumps air as it coasts down: a quieter, falling putter. */
 const COAST_GAIN = 0.05
+const SUB_OCTAVE_GAIN = 0.35
+const LOWPASS_BASE_HZ = 300
+const LOWPASS_THROTTLE_HZ = 2200
 
 type EngineVoice = {
   readonly firing: OscillatorNode
+  readonly subOctave: OscillatorNode
   readonly filter: BiquadFilterNode
   readonly gain: GainNode
-  /** Amplitude modulation for the burble: an LFO added onto the main gain. */
-  readonly lope: OscillatorNode
-  readonly lopeDepth: GainNode
-  /** Diesel knock: band-passed noise whose gain pulses at the firing frequency. */
-  readonly clatterPulse: OscillatorNode
-  readonly clatterPulseDepth: GainNode
-  readonly clatterGain: GainNode
-  readonly clatterFilter: BiquadFilterNode
 }
 
 let output: SfxOutput | null = null
 let master: GainNode | null = null
 let voice: EngineVoice | null = null
 let starter: StarterVoice | null = null
-let currentProfile: BlockId | null = null
 
 export const useAudioSettings = create<{ isMuted: boolean; toggleMute: () => void }>((set, get) => ({
   isMuted: false,
@@ -57,7 +53,7 @@ export function unlockAudio(): void {
   master.gain.value = useAudioSettings.getState().isMuted ? 0 : MASTER_VOLUME
   master.connect(context.destination)
   output = { context, destination: master, noise: whiteNoise(context, 2) }
-  voice = createEngineVoice(output)
+  voice = createEngineVoice(context, master)
   starter = createStarterVoice(output)
 }
 
@@ -68,58 +64,25 @@ function whiteNoise(ctx: AudioContext, seconds: number): AudioBuffer {
   return buffer
 }
 
-function createEngineVoice(out: SfxOutput): EngineVoice {
-  const ctx = out.context
+function createEngineVoice(ctx: AudioContext, destination: AudioNode): EngineVoice {
   const gain = ctx.createGain()
   gain.gain.value = 0
   const filter = ctx.createBiquadFilter()
   filter.type = 'lowpass'
-  filter.Q.value = 3
-  filter.connect(gain).connect(out.destination)
+  filter.Q.value = 4
+  filter.connect(gain).connect(destination)
 
   const firing = ctx.createOscillator()
+  firing.type = 'sawtooth'
   firing.connect(filter)
+  const subOctave = ctx.createOscillator()
+  subOctave.type = 'square'
+  const subGain = ctx.createGain()
+  subGain.gain.value = SUB_OCTAVE_GAIN
+  subOctave.connect(subGain).connect(filter)
 
-  const lope = ctx.createOscillator()
-  const lopeDepth = ctx.createGain()
-  lopeDepth.gain.value = 0
-  lope.connect(lopeDepth).connect(gain.gain)
-
-  const clatterSource = ctx.createBufferSource()
-  clatterSource.buffer = out.noise
-  clatterSource.loop = true
-  const clatterFilter = ctx.createBiquadFilter()
-  clatterFilter.type = 'bandpass'
-  clatterFilter.Q.value = 2.5
-  const clatterGain = ctx.createGain()
-  clatterGain.gain.value = 0
-  clatterSource.connect(clatterFilter).connect(clatterGain).connect(out.destination)
-  const clatterPulse = ctx.createOscillator()
-  clatterPulse.type = 'square'
-  const clatterPulseDepth = ctx.createGain()
-  clatterPulseDepth.gain.value = 0
-  clatterPulse.connect(clatterPulseDepth).connect(clatterGain.gain)
-
-  for (const source of [firing, lope, clatterSource, clatterPulse]) source.start()
-  return {
-    firing,
-    filter,
-    gain,
-    lope,
-    lopeDepth,
-    clatterPulse,
-    clatterPulseDepth,
-    clatterGain,
-    clatterFilter,
-  }
-}
-
-/** The firing waveform from the profile's harmonics (no DC term). */
-function applyProfile(ctx: AudioContext, target: EngineVoice, profile: EngineSoundProfile): void {
-  const real = new Float32Array(profile.harmonics.length + 1)
-  const imag = new Float32Array([0, ...profile.harmonics])
-  target.firing.setPeriodicWave(ctx.createPeriodicWave(real, imag))
-  target.clatterFilter.frequency.value = profile.clatterHz
+  for (const oscillator of [firing, subOctave]) oscillator.start()
+  return { firing, subOctave, filter, gain }
 }
 
 export type EngineSoundState = {
@@ -136,14 +99,7 @@ export type EngineSoundState = {
 
 export function updateEngineSound(state: EngineSoundState): void {
   if (!output || !voice) return
-  const { context } = output
-  const now = context.currentTime
-  const profile = engineSoundProfiles[state.block]
-  if (currentProfile !== state.block) {
-    applyProfile(context, voice, profile)
-    currentProfile = state.block
-  }
-
+  const now = output.context.currentTime
   const firingHz = Math.max(1, (state.rpm / 60) * (state.cylinders / 2))
   // A louder exhaust is also brighter: less muffling of the high harmonics.
   const brightness = 1 + state.exhaustLoudnessDb / 10
@@ -152,21 +108,18 @@ export function updateEngineSound(state: EngineSoundState): void {
     : state.isRunning
       ? IDLE_GAIN + THROTTLE_GAIN * state.throttle
       : COAST_GAIN * Math.min(1, state.rpm / state.idleRpm)
-  const level = baseLevel * profile.gain * 10 ** (state.exhaustLoudnessDb / 40)
-  const cutoffHz = (profile.lowpassBaseHz + profile.lowpassThrottleHz * state.throttle) * brightness
+  const level = baseLevel * 10 ** (state.exhaustLoudnessDb / 40)
 
   voice.firing.frequency.setTargetAtTime(firingHz, now, SMOOTHING_S)
-  voice.filter.frequency.setTargetAtTime(cutoffHz, now, SMOOTHING_S)
+  voice.subOctave.frequency.setTargetAtTime(firingHz / 2, now, SMOOTHING_S)
+  voice.filter.frequency.setTargetAtTime(
+    (LOWPASS_BASE_HZ + LOWPASS_THROTTLE_HZ * state.throttle) * brightness,
+    now,
+    SMOOTHING_S,
+  )
   voice.gain.gain.setTargetAtTime(level, now, SMOOTHING_S)
-  voice.lope.frequency.setTargetAtTime(firingHz * profile.lopeShareOfFiring, now, SMOOTHING_S)
-  voice.lopeDepth.gain.setTargetAtTime(level * profile.lopeDepth, now, SMOOTHING_S)
-  // The pulse swings ±depth around the base, so the knock opens and closes on every firing.
-  const clatterLevel = state.isRunning && !state.isCranking ? level * profile.clatter : 0
-  voice.clatterPulse.frequency.setTargetAtTime(firingHz, now, SMOOTHING_S)
-  voice.clatterGain.gain.setTargetAtTime(clatterLevel, now, SMOOTHING_S)
-  voice.clatterPulseDepth.gain.setTargetAtTime(clatterLevel, now, SMOOTHING_S)
 
-  starter?.update(state.isCranking, state.isRunning, profile)
+  starter?.update(state.isCranking, state.isRunning, engineSoundProfiles[state.block])
 }
 
 /** A misfire: the unburnt mixture pops in the exhaust. */
