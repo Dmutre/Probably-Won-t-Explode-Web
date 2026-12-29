@@ -7,7 +7,11 @@ export type GearboxId = 'road' | 'short' | 'low'
 export type DriveId = 'twoWheel' | 'fourByFour'
 export type WheelsId = 'small' | 'std' | 'large'
 export type BrakesId = 'drum' | 'disc' | 'sport'
-export type SurfaceId = 'asphalt' | 'flatDirt' | 'brokenRoad' | 'steepDirt' | 'softSand'
+export type SurfaceId = 'asphalt' | 'flatDirt' | 'brokenRoad' | 'steepDirt' | 'softSand' | 'mud'
+export type TyresId = 'road' | 'allTerrain' | 'mud'
+export type SuspensionId = 'city' | 'offRoad' | 'heavyDuty'
+/** What a tyre is gripping: each tyre type has a grip share per kind of ground. */
+export type GroundKind = 'asphalt' | 'dirt' | 'sand' | 'mud'
 
 export type BodySpec = {
   readonly massKg: number
@@ -37,7 +41,20 @@ export type BrakesSpec = {
   readonly coolingKwPerK: number
   readonly friction: number
 }
-export type SurfaceSpec = { readonly rollingResistance: number; readonly grip: number }
+export type SurfaceSpec = {
+  readonly rollingResistance: number
+  readonly grip: number
+  readonly ground: GroundKind
+}
+export type TyresSpec = Readonly<Record<GroundKind, number>>
+export type SuspensionSpec = {
+  readonly clearanceM: number
+  /** Cargo the springs carry before they bottom out. */
+  readonly maxLoadKg: number
+  /** Spring stiffness for the physics wheels (Rapier's suspension stiffness). */
+  readonly stiffness: number
+  readonly travelM: number
+}
 
 export type VehicleModel = {
   readonly halfAirDensityKgPerM3: number
@@ -59,6 +76,8 @@ export type VehicleData = {
   readonly gearboxes: Readonly<Record<GearboxId, GearboxSpec>>
   readonly drives: Readonly<Record<DriveId, DriveSpec>>
   readonly wheels: Readonly<Record<WheelsId, WheelsSpec>>
+  readonly tyres: Readonly<Record<TyresId, TyresSpec>>
+  readonly suspensions: Readonly<Record<SuspensionId, SuspensionSpec>>
   readonly brakes: Readonly<Record<BrakesId, BrakesSpec>>
   readonly surfaces: Readonly<Record<SurfaceId, SurfaceSpec>>
   readonly model: VehicleModel
@@ -69,12 +88,29 @@ export type Chassis = {
   readonly gearbox: GearboxId
   readonly drive: DriveId
   readonly wheels: WheelsId
+  readonly tyres: TyresId
 }
 
 export type DrivingConditions = {
   readonly cargoKg: number
   readonly rollingResistance: number
+  /** The surface's own grip; the tyres scale it for its kind of ground. */
   readonly grip: number
+  readonly ground: GroundKind
+}
+
+/** Grip the tyres actually get: surface grip × the tyre's share for that ground. */
+export function tyreGrip(chassis: Chassis, conditions: DrivingConditions, data: VehicleData): number {
+  return conditions.grip * data.tyres[chassis.tyres][conditions.ground]
+}
+
+/** Does the cargo overload the suspension? It then sits on its bump stops. */
+export function isSuspensionOverloaded(
+  suspension: SuspensionId,
+  cargoKg: number,
+  data: VehicleData,
+): boolean {
+  return cargoKg > data.suspensions[suspension].maxLoadKg
 }
 
 export type VehiclePerformance = {
@@ -127,7 +163,7 @@ export function wheelForceN(
     const forceN = (torqueAt(engine.curve, engineRpm) * ratio * drive.drivetrainEfficiency) / radiusM
     bestN = Math.max(bestN, forceN)
   }
-  const tractionLimitN = conditions.grip * massKg * G_M_PER_S2 * drive.drivenWeightShare
+  const tractionLimitN = tyreGrip(chassis, conditions, data) * massKg * G_M_PER_S2 * drive.drivenWeightShare
   return Math.min(bestN, tractionLimitN)
 }
 

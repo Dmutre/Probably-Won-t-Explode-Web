@@ -27272,7 +27272,8 @@
     "body": "buggy",
     "gearbox": "road",
     "rolling": 0.2,
-    "grip": 0.4
+    "grip": 0.4,
+    "ground": "sand"
    },
    "result": {
     "kmh": 35.223122,
@@ -27291,7 +27292,8 @@
     "gearbox": "road",
     "awd": true,
     "rolling": 0.2,
-    "grip": 0.4
+    "grip": 0.4,
+    "ground": "sand"
    },
    "result": {
     "kmh": 0.0,
@@ -27389,7 +27391,8 @@
     "body": "pickup",
     "gearbox": "low",
     "rolling": 0.2,
-    "grip": 0.4
+    "grip": 0.4,
+    "ground": "sand"
    },
    "result": {
     "kmh": 51.468619,
@@ -27406,7 +27409,8 @@
     "gearbox": "low",
     "awd": true,
     "rolling": 0.2,
-    "grip": 0.4
+    "grip": 0.4,
+    "ground": "sand"
    },
    "result": {
     "kmh": 53.280436,
@@ -27555,6 +27559,108 @@
     "kmh": 162.21941,
     "t60": 4.1,
     "grade": 46.951295
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "pickup",
+    "gearbox": "low",
+    "awd": true,
+    "tyres": "road",
+    "rolling": 0.2,
+    "grip": 0.4,
+    "ground": "sand"
+   },
+   "result": {
+    "kmh": 53.27163,
+    "t60": null,
+    "grade": 4.003204
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "pickup",
+    "gearbox": "low",
+    "awd": true,
+    "tyres": "allTerrain",
+    "rolling": 0.2,
+    "grip": 0.4,
+    "ground": "sand"
+   },
+   "result": {
+    "kmh": 53.280436,
+    "t60": null,
+    "grade": 20.412415
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "pickup",
+    "gearbox": "low",
+    "awd": true,
+    "tyres": "mud",
+    "rolling": 0.2,
+    "grip": 0.4,
+    "ground": "sand"
+   },
+   "result": {
+    "kmh": 53.271117,
+    "t60": null,
+    "grade": 24.722569
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "buggy",
+    "gearbox": "road",
+    "tyres": "road"
+   },
+   "result": {
+    "kmh": 163.806849,
+    "t60": 3.7,
+    "grade": 53.102465
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "buggy",
+    "gearbox": "road",
+    "tyres": "allTerrain"
+   },
+   "result": {
+    "kmh": 163.806712,
+    "t60": 4.1,
+    "grade": 46.951295
+   }
+  },
+  {
+   "build": {
+    "engine": {
+     "block": "inline4"
+    },
+    "body": "buggy",
+    "gearbox": "road",
+    "tyres": "mud"
+   },
+   "result": {
+    "kmh": 163.806817,
+    "t60": 4.9,
+    "grade": 38.464112
    }
   },
   {
@@ -28080,6 +28186,14 @@
   },
   {
    "name": "brakes: loaded truck in village is fine on drums",
+   "ok": true
+  },
+  {
+   "name": "tyres: road tyres lose the dunes",
+   "ok": true
+  },
+  {
+   "name": "tyres: mud tyres climb more in sand",
    "ok": true
   },
   {

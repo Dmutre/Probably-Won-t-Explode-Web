@@ -4,7 +4,7 @@ Goal: the engine from the stand goes into a vehicle and drives around a test gro
 
 The physics is already there and tested (`src/sim/vehicle.ts`, `src/sim/brakes.ts`, fixtures, quest thresholds). This stage puts it on wheels. Relevant GDD sections: "Vehicle", "Stack and architecture"; risk "Driving isn't fun": more arcade than realism in the controls, real formulas underneath.
 
-Work through the tasks in order; each ends with `npm run check` and, for anything visual, `npm run ui:check` plus a look at the screenshots.
+Order: 2.1, then 2.3–2.6 (drive the buggy on the test ground as early as possible, since "driving isn't fun" is the GDD's top risk), then 2.2 (the vehicle garage), then 2.7. Each task ends with `npm run check` and, for anything visual, `npm run ui:check` plus a look at the screenshots.
 
 ## 2.1 Tyres and suspension data
 

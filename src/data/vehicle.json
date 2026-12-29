@@ -1,22 +1,106 @@
 {
   "bodies": {
-    "buggy": { "massKg": 450, "wheelRadiusM": 0.3, "dragAreaM2": 0.9, "cargoCapacityKg": 100 },
-    "pickup": { "massKg": 1300, "wheelRadiusM": 0.36, "dragAreaM2": 1.1, "cargoCapacityKg": 800 },
-    "truck": { "massKg": 2600, "wheelRadiusM": 0.45, "dragAreaM2": 3.5, "cargoCapacityKg": 3000 }
+    "buggy": {
+      "massKg": 450,
+      "wheelRadiusM": 0.3,
+      "dragAreaM2": 0.9,
+      "cargoCapacityKg": 100
+    },
+    "pickup": {
+      "massKg": 1300,
+      "wheelRadiusM": 0.36,
+      "dragAreaM2": 1.1,
+      "cargoCapacityKg": 800
+    },
+    "truck": {
+      "massKg": 2600,
+      "wheelRadiusM": 0.45,
+      "dragAreaM2": 3.5,
+      "cargoCapacityKg": 3000
+    }
   },
   "gearboxes": {
-    "road": { "ratios": [3.5, 2.0, 1.35, 1.0, 0.8], "finalDrive": 3.9 },
-    "short": { "ratios": [3.2, 2.1, 1.5, 1.15], "finalDrive": 4.4 },
-    "low": { "ratios": [6.5, 3.6, 2.1, 1.35, 1.0], "finalDrive": 4.6 }
+    "road": {
+      "ratios": [3.5, 2.0, 1.35, 1.0, 0.8],
+      "finalDrive": 3.9
+    },
+    "short": {
+      "ratios": [3.2, 2.1, 1.5, 1.15],
+      "finalDrive": 4.4
+    },
+    "low": {
+      "ratios": [6.5, 3.6, 2.1, 1.35, 1.0],
+      "finalDrive": 4.6
+    }
   },
   "drives": {
-    "twoWheel": { "drivetrainEfficiency": 0.88, "drivenWeightShare": 0.55, "extraMassKg": 0 },
-    "fourByFour": { "drivetrainEfficiency": 0.8, "drivenWeightShare": 1.0, "extraMassKg": 100 }
+    "twoWheel": {
+      "drivetrainEfficiency": 0.88,
+      "drivenWeightShare": 0.55,
+      "extraMassKg": 0
+    },
+    "fourByFour": {
+      "drivetrainEfficiency": 0.8,
+      "drivenWeightShare": 1.0,
+      "extraMassKg": 100
+    }
   },
   "wheels": {
-    "small": { "radiusMultiplier": 0.85, "extraMassKg": -20, "clearanceMultiplier": 0.85 },
-    "std": { "radiusMultiplier": 1.0, "extraMassKg": 0, "clearanceMultiplier": 1.0 },
-    "large": { "radiusMultiplier": 1.2, "extraMassKg": 40, "clearanceMultiplier": 1.25 }
+    "small": {
+      "radiusMultiplier": 0.85,
+      "extraMassKg": -20,
+      "clearanceMultiplier": 0.85
+    },
+    "std": {
+      "radiusMultiplier": 1.0,
+      "extraMassKg": 0,
+      "clearanceMultiplier": 1.0
+    },
+    "large": {
+      "radiusMultiplier": 1.2,
+      "extraMassKg": 40,
+      "clearanceMultiplier": 1.25
+    }
+  },
+  "tyres": {
+    "road": {
+      "asphalt": 1.1,
+      "dirt": 0.85,
+      "sand": 0.6,
+      "mud": 0.5
+    },
+    "allTerrain": {
+      "asphalt": 1.0,
+      "dirt": 1.0,
+      "sand": 1.0,
+      "mud": 1.0
+    },
+    "mud": {
+      "asphalt": 0.85,
+      "dirt": 1.05,
+      "sand": 1.1,
+      "mud": 1.35
+    }
+  },
+  "suspensions": {
+    "city": {
+      "clearanceM": 0.16,
+      "maxLoadKg": 350,
+      "stiffness": 32,
+      "travelM": 0.12
+    },
+    "offRoad": {
+      "clearanceM": 0.26,
+      "maxLoadKg": 700,
+      "stiffness": 22,
+      "travelM": 0.25
+    },
+    "heavyDuty": {
+      "clearanceM": 0.22,
+      "maxLoadKg": 3200,
+      "stiffness": 45,
+      "travelM": 0.15
+    }
   },
   "brakes": {
     "drum": {
@@ -42,11 +126,36 @@
     }
   },
   "surfaces": {
-    "asphalt": { "rollingResistance": 0.015, "grip": 0.8 },
-    "flatDirt": { "rollingResistance": 0.025, "grip": 0.8 },
-    "brokenRoad": { "rollingResistance": 0.037, "grip": 0.8 },
-    "steepDirt": { "rollingResistance": 0.037, "grip": 0.6 },
-    "softSand": { "rollingResistance": 0.2, "grip": 0.4 }
+    "asphalt": {
+      "rollingResistance": 0.015,
+      "grip": 0.8,
+      "ground": "asphalt"
+    },
+    "flatDirt": {
+      "rollingResistance": 0.025,
+      "grip": 0.8,
+      "ground": "dirt"
+    },
+    "brokenRoad": {
+      "rollingResistance": 0.037,
+      "grip": 0.8,
+      "ground": "dirt"
+    },
+    "steepDirt": {
+      "rollingResistance": 0.037,
+      "grip": 0.6,
+      "ground": "dirt"
+    },
+    "softSand": {
+      "rollingResistance": 0.2,
+      "grip": 0.4,
+      "ground": "sand"
+    },
+    "mud": {
+      "rollingResistance": 0.06,
+      "grip": 0.45,
+      "ground": "mud"
+    }
   },
   "model": {
     "halfAirDensityKgPerM3": 0.6,

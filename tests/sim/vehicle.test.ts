@@ -9,7 +9,7 @@ import {
   vehiclePerformance,
   type WheelsId,
 } from '../../src/sim'
-import type { BodyId, GearboxId } from '../../src/sim/vehicle'
+import type { BodyId, GearboxId, GroundKind, TyresId } from '../../src/sim/vehicle'
 import fixtures from '../fixtures/balance.json'
 import { type ReferenceEngineBuild, referenceBuild } from './referenceBuild'
 
@@ -24,6 +24,8 @@ type ReferenceVehicle = {
   readonly cargo?: number
   readonly rolling?: number
   readonly grip?: number
+  readonly tyres?: string
+  readonly ground?: string
 }
 
 function run(build: ReferenceVehicle) {
@@ -33,12 +35,14 @@ function run(build: ReferenceVehicle) {
     gearbox: build.gearbox as GearboxId,
     drive: build.awd ? 'fourByFour' : 'twoWheel',
     wheels: (build.wheels ?? 'std') as WheelsId,
+    tyres: (build.tyres ?? 'allTerrain') as TyresId,
   }
   // balance.py's defaults: empty, on asphalt.
   const conditions = {
     cargoKg: build.cargo ?? 0,
     rollingResistance: build.rolling ?? 0.015,
     grip: build.grip ?? 0.8,
+    ground: (build.ground ?? 'asphalt') as GroundKind,
   }
   return vehiclePerformance(engine, chassis, conditions, vehicleData)
 }

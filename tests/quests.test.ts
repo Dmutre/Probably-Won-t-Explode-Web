@@ -27,7 +27,7 @@ function drive(
   surface: SurfaceId,
   cargoKg = 0,
 ) {
-  const full: Chassis = { drive: 'twoWheel', wheels: 'std', ...chassis }
+  const full: Chassis = { drive: 'twoWheel', wheels: 'std', tyres: 'allTerrain', ...chassis }
   return vehiclePerformance(engine(build), full, { cargoKg, ...vehicleData.surfaces[surface] }, vehicleData)
 }
 
@@ -85,7 +85,7 @@ describe('quest 5: race against Max, over 140 km/h', () => {
   const race = { fromKmh: 160, toKmh: 60, stops: 10, intervalS: 12 }
   const massKg = vehicleMassKg(
     engine(INLINE_FOUR),
-    { ...buggy, drive: 'twoWheel', wheels: 'std' },
+    { ...buggy, drive: 'twoWheel', wheels: 'std', tyres: 'allTerrain' },
     0,
     vehicleData,
   )

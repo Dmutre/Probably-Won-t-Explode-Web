@@ -38,6 +38,12 @@ GEARBOXES = {
 WHEELS = {"small": (0.85, -20, 0.85), "std": (1.0, 0, 1.0), "large": (1.2, 40, 1.25)}  # radius ×, mass kg (all four), clearance ×
 # thermal mass (kJ/K), fade starts (°C), failure (°C), cooling (kW/K above ambient), friction coefficient
 BRAKES = {"drum": (7.4, 300, 450, 0.05, 0.7), "disc": (9.2, 450, 650, 0.10, 0.9), "sport": (11.0, 600, 800, 0.18, 1.1)}
+# Tyre grip as a share of the surface's grip, per kind of ground. All-terrain is the reference (1.0).
+TYRES = {
+    "road": {"asphalt": 1.1, "dirt": 0.85, "sand": 0.6, "mud": 0.5},
+    "allTerrain": {"asphalt": 1.0, "dirt": 1.0, "sand": 1.0, "mud": 1.0},
+    "mud": {"asphalt": 0.85, "dirt": 1.05, "sand": 1.1, "mud": 1.35},
+}
 AMBIENT_C = 20
 G = 9.81
 
@@ -86,7 +92,9 @@ def vehicle_mass(eng, body, wheels="std", awd=False, cargo=0):
     return BODIES[body][0] + eng["mass"] + cargo + (100 if awd else 0) + WHEELS[wheels][1]
 
 
-def vehicle(eng, body, gearbox, awd=False, cargo=0, rolling=0.015, grip=0.8, wheels="std"):
+def vehicle(eng, body, gearbox, awd=False, cargo=0, rolling=0.015, grip=0.8, wheels="std", tyres="allTerrain",
+            ground="asphalt"):
+    grip *= TYRES[tyres][ground]
     body_mass, radius, cda = BODIES[body]
     radius *= WHEELS[wheels][0]
     gears, final = GEARBOXES[gearbox]
@@ -149,7 +157,7 @@ I4, DIESEL, V8 = engine("inline4"), engine("diesel4"), engine("v8", cooling="L")
 DIRT = dict(rolling=0.037)
 HILL = dict(cargo=300, grip=0.6, **DIRT)
 GRAIN = dict(cargo=2000, **DIRT)
-DUNE = dict(rolling=0.20, grip=0.4)
+DUNE = dict(rolling=0.20, grip=0.4, ground="sand")
 RACE_BRAKING = dict(v_to_kmh=60, stops=10, interval_s=12)  # ten hard corners, one every 12 s
 I4_BUGGY = vehicle_mass(I4, "buggy")
 V8_BUGGY = vehicle_mass(V8, "buggy")
@@ -174,6 +182,10 @@ CHECKS = [
     ("brakes: v8 buggy race holds on sport", not brake_heat(V8_BUGGY, "sport", 200, **RACE_BRAKING)["fades"]),
     ("brakes: loaded truck in village is fine on drums",
      not brake_heat(vehicle_mass(DIESEL, "truck", cargo=2000), "drum", 50, 0, 8, 60)["fades"]),
+    ("tyres: road tyres lose the dunes", vehicle(I4, "pickup", "low", awd=True, tyres="road", **DUNE)["grade"]
+     < vehicle(I4, "pickup", "low", awd=True, **DUNE)["grade"]),
+    ("tyres: mud tyres climb more in sand", vehicle(I4, "pickup", "low", awd=True, tyres="mud", **DUNE)["grade"]
+     > vehicle(I4, "pickup", "low", awd=True, **DUNE)["grade"]),
     ("wheels: large wheels lower climb", vehicle(DIESEL, "truck", "low", wheels="large", **GRAIN)["grade"]
      < vehicle(DIESEL, "truck", "low", **GRAIN)["grade"]),
 ]
@@ -212,6 +224,10 @@ VEHICLE_CASES = [
 ]
 VEHICLE_CASES += [
     dict(engine=dict(block="inline4"), body="buggy", gearbox="road", wheels=w) for w in WHEELS
+] + [
+    dict(engine=dict(block="inline4"), body="pickup", gearbox="low", awd=True, tyres=t, **DUNE) for t in TYRES
+] + [
+    dict(engine=dict(block="inline4"), body="buggy", gearbox="road", tyres=t) for t in TYRES
 ] + [
     dict(engine=dict(block="diesel4"), body="truck", gearbox="low", wheels=w, **GRAIN) for w in WHEELS
 ]

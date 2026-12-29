@@ -1,7 +1,7 @@
 # Progress
 
-**Current stage:** 1, test stand. The stand is playable: build an engine with clicks, run it, read the graph, blow it up.
-**Next step:** stage 1 is complete except the playtest (1.9), which runs in parallel: share https://dmutre.github.io/Probably-Won-t-Explode-Web/ with 5–10 people and record feedback here. Stage 2 is planned in `docs/stages/stage-2.md` and starts once the owner says go.
+**Current stage:** 2, driving (`docs/stages/stage-2.md`). Stage 1 is done; its playtest (1.9) runs in parallel.
+**Next step:** 2.3, the driving simulation (then the test ground, controls and the buggy model). Playtest link for stage 1: https://dmutre.github.io/Probably-Won-t-Explode-Web/
 
 ## Stage 1
 
@@ -20,7 +20,17 @@ Detailed tasks with acceptance criteria: `docs/stages/stage-1.md`.
 
 **The stage is done when** an engine is assembled with clicks, starts, shows a graph and blows up.
 
-## Ready for stage 2
+## Stage 2
+
+- [x] 2.1 Tyres and suspension data (balance.py first; road/all-terrain/mud tyres per ground, city/off-road/heavy-duty suspension)
+- [ ] 2.3 Driving simulation
+- [ ] 2.4 Test ground
+- [ ] 2.5 Controls, camera, HUD
+- [ ] 2.6 Vehicle models
+- [ ] 2.2 Vehicle in the garage
+- [ ] 2.7 Playtest
+
+## Ready for stage 2 (done in stage 1)
 
 - `src/sim/vehicle.ts` and `src/sim/brakes.ts`: top speed, 0–60, steepest climb, brake heat and stopping distance, matching every vehicle and brake fixture. Quest 1–6 thresholds are tests in `tests/quests.test.ts`.
 - `src/data/vehicle.json`: bodies, gearboxes, drive, wheels, brakes, surfaces. Tyres are not modelled yet (grip comes from the surface).
